@@ -24,7 +24,7 @@ def _openai_client(base_url: str, async_: bool = False) -> Any:
 def deepeval_judge(model: str, base_url: str) -> Any:
     from deepeval.models import DeepEvalBaseLLM  # noqa: PLC0415
 
-    class OllamaJudge(DeepEvalBaseLLM):  # type: ignore[no-untyped-call]
+    class OllamaJudge(DeepEvalBaseLLM):  # type: ignore[misc,no-untyped-call,unused-ignore]
         def __init__(self) -> None:
             self.client = _openai_client(base_url)
             self.aclient = _openai_client(base_url, async_=True)

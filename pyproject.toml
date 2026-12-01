@@ -27,3 +27,8 @@ strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = ["backend/src", "mcp/src"]
 packages = ["aegisops", "aegisops_mcp"]
+
+# the LLM-judge libraries are an optional install (make evaluate-llm); CI type-checks without them
+[[tool.mypy.overrides]]
+module = ["openai", "openai.*", "deepeval", "deepeval.*", "ragas", "ragas.*"]
+ignore_missing_imports = true
