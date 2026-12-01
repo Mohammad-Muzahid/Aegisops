@@ -1,0 +1,67 @@
+# Simulated company for AegisOps demonstrations: four services, their database and cache, a deployment
+# controller and a traffic generator. Isolated Docker network; host ports bound to 127.0.0.1 only.
+x-svc: &svc
+  build: ./services
+  image: aegisops-sim:latest
+  restart: unless-stopped
+  environment: &env
+    CONTROLLER_URL: http://controller:8000
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+  networks: [sim]
+  mem_limit: 512m
+  depends_on:
+    controller: { condition: service_started }
+
+services:
+  sim-postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: shop, POSTGRES_PASSWORD: shop, POSTGRES_DB: shop }
+    command: ["postgres", "-c", "max_connections=60"]
+    networks: [sim]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U shop"], interval: 5s, retries: 10 }
+
+  sim-redis:
+    image: redis:7-alpine
+    networks: [sim]
+
+  controller:
+    <<: *svc
+    command: ["uvicorn", "simsvc.controller:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
+    environment: { DATABASE_URL: "postgresql://shop:shop@sim-postgres:5432/shop", STATE_FILE: /state/controller.json }
+    volumes: [controller-state:/state]
+    ports: ["127.0.0.1:8210:8000"]
+    depends_on: { sim-postgres: { condition: service_healthy } }
+
+  api-gateway:
+    <<: *svc
+    environment: { <<: *env, SERVICE_NAME: api-gateway }
+    ports: ["127.0.0.1:8201:8000"]
+
+  payment-service:
+    <<: *svc
+    environment: { <<: *env, SERVICE_NAME: payment-service, DB_POOL_SIZE: "10",
+                   DATABASE_URL: "postgresql://shop:shop@sim-postgres:5432/shop" }
+    ports: ["127.0.0.1:8202:8000"]
+
+  user-service:
+    <<: *svc
+    environment: { <<: *env, SERVICE_NAME: user-service, REDIS_HOST: sim-redis }
+    ports: ["127.0.0.1:8203:8000"]
+
+  notification-service:
+    <<: *svc
+    environment: { <<: *env, SERVICE_NAME: notification-service }
+    tmpfs: ["/data:size=64m,uid=10001"]  # small volume the disk_exhaustion fault fills
+    ports: ["127.0.0.1:8204:8000"]
+
+  loadgen:
+    <<: *svc
+    command: ["python", "-m", "simsvc.loadgen"]
+    environment: { <<: *env, SERVICE_NAME: loadgen, GATEWAY_URL: "http://api-gateway:8000", LOAD_RPS: "8" }
+
+networks:
+  sim:
+    name: aegisops-sim
+
+volumes:
+  controller-state:

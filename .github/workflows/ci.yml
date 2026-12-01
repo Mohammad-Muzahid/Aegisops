@@ -1,0 +1,63 @@
+# Lint, type checks, unit and integration tests on every push and pull request. Never deploys anything.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: python (lint, types, unit + integration tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: aegisops, POSTGRES_PASSWORD: aegisops, POSTGRES_DB: aegisops_test }
+        ports: ["5442:5432"]
+        options: --health-cmd "pg_isready -U aegisops" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6391:6379"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --all-packages --all-groups --frozen
+      - name: lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: type check
+        run: uv run mypy
+      - name: migrate test database
+        run: cd backend && uv run alembic -x url=postgresql+asyncpg://aegisops:aegisops@127.0.0.1:5442/aegisops_test upgrade head
+      - name: backend unit and integration tests (memory store and PostgreSQL)
+        run: cd backend && uv run pytest -q
+      - name: MCP server tests
+        run: cd mcp && uv run pytest -q
+      - name: end-to-end test collects (runs only against a live stack)
+        run: uv run pytest tests/end_to_end -q
+
+  frontend:
+    name: dashboard (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npx eslint .
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+        env: { NEXT_TELEMETRY_DISABLED: "1" }

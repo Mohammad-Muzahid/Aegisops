@@ -1,0 +1,8 @@
+# Secret scanning (gitleaks) uses its default rules plus this allowlist.
+# Only fabricated values live here: they test that the log redaction hides tokens. Never add a real secret's file.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fabricated tokens used by the log-redaction tests"
+paths = ['''backend/tests/security/test_security\.py''']

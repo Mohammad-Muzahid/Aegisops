@@ -1,0 +1,65 @@
+# Security scans: static analysis, dependency vulnerabilities, committed secrets, and the security test suite.
+# Runs on every push and pull request and weekly (new advisories appear without code changes).
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule: [{ cron: "17 3 * * 1" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: semgrep (Python, TypeScript, secrets rule packs)
+        run: >
+          uvx semgrep scan --metrics=off --error
+          --config p/python --config p/typescript --config p/secrets
+          --exclude tests --exclude evaluations --exclude simulated-environment
+          backend/src mcp/src frontend/src
+      - name: ruff security rules (bandit set, S)
+        run: uvx ruff check --select S backend/src mcp/src
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Python dependencies (pip-audit against the lock file)
+        run: |
+          uv export --frozen --all-packages --no-dev --no-emit-workspace --no-hashes --no-header --no-annotate --format requirements-txt > requirements.txt
+          uvx pip-audit --strict --disable-pip --no-deps -r requirements.txt
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: dashboard dependencies (npm audit, runtime packages)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: gitleaks (whole history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose
+
+  security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --all-packages --all-groups --frozen
+      - name: authentication, RBAC, rate limits, approval and redaction tests
+        run: cd backend && uv run pytest -q tests/security
+      - name: MCP sandbox and permission tests
+        run: cd mcp && uv run pytest -q -k "sandbox or permission or path or secret"

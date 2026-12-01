@@ -1,0 +1,18 @@
+groups:
+  - name: simulated-company
+    rules:
+      - alert: HighErrorRate
+        expr: sum by (service) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total[5m])) > 0.05
+        for: 2m
+        labels: { severity: high }
+        annotations: { summary: "{{ $labels.service }} error rate above 5%" }
+      - alert: DbPoolExhausted
+        expr: sim_db_pool_in_use / sim_db_pool_max >= 0.95
+        for: 1m
+        labels: { severity: high }
+        annotations: { summary: "{{ $labels.service }} database pool exhausted" }
+      - alert: ServiceDown
+        expr: up{job="sim"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.service }} is down" }

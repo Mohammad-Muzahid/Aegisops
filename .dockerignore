@@ -1,0 +1,18 @@
+# Keep build contexts small and free of secrets.
+.env
+.env.*
+!.env.example
+**/.venv
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+.code-review-graph
+.git
+data
+evaluations/results
+tests/performance/results
+frontend/coverage
+*.log

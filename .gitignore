@@ -1,0 +1,32 @@
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+frontend/coverage/
+
+# runtime data and results
+data/
+evaluations/results/
+tests/performance/results/
+*.log
+.DS_Store
+
+# Added by code-review-graph
+.code-review-graph/

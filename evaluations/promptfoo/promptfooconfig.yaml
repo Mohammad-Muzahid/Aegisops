@@ -1,0 +1,25 @@
+# Promptfoo: prompt regression, prompt comparison (v1 vs v2), model comparison and injection resistance for
+# the RCA step. Tests come from the evaluation scenarios (build_tests.py).
+#   npx promptfoo@0.126.0 eval -c evaluations/promptfoo/promptfooconfig.yaml
+description: AegisOps RCA prompt evaluation
+prompts:
+  - id: rca_v1
+    label: RCA prompt v1
+    raw: file://rca_v1.txt
+  - id: rca_v2
+    label: RCA prompt v2 (injection-aware)
+    raw: file://rca_v2.txt
+providers:
+  - id: ollama:chat:qwen3:14b
+    label: qwen3-14b (local)
+    config:
+      temperature: 0
+      think: false
+  # Model comparison: uncomment when an Anthropic key is configured (costs money per run).
+  # - id: anthropic:messages:claude-opus-5-5
+  #   label: claude-opus-5-5
+tests: file://tests.json
+defaultTest:
+  options:
+    transform: output.trim()
+outputPath: ../results/promptfoo-latest.json

@@ -1,0 +1,41 @@
+# Builds every image (API/worker, dashboard, simulated company) and validates the Compose files.
+# Images are built only; nothing is pushed or deployed.
+name: docker
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: validate Compose files (all profiles)
+        run: docker compose --env-file .env.example --profile app --profile langfuse config -q
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, context: ., file: infrastructure/docker/backend.Dockerfile }
+          - { name: web, context: ., file: infrastructure/docker/frontend.Dockerfile }
+          - { name: sim, context: simulated-environment/services, file: simulated-environment/services/Dockerfile }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          tags: aegisops-${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

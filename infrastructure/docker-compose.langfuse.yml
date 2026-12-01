@@ -1,0 +1,86 @@
+# Langfuse v3 (self-hosted) for agent and LLM tracing and evaluation scores. Optional and memory-hungry
+# (ClickHouse, MinIO, Redis, PostgreSQL): start it with `make langfuse`. Secrets come from .env.
+x-langfuse-env: &lfenv
+  DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD:?set in .env}@langfuse-postgres:5432/langfuse
+  SALT: ${LANGFUSE_SALT:?set in .env}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?set in .env}
+  NEXTAUTH_URL: http://127.0.0.1:3103
+  NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set in .env}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?set in .env}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:?set in .env}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?set in .env}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?set in .env}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  # first start: organisation, project and API keys AegisOps uses (LANGFUSE_PUBLIC_KEY / SECRET_KEY in .env)
+  LANGFUSE_INIT_ORG_ID: aegisops
+  LANGFUSE_INIT_ORG_NAME: AegisOps
+  LANGFUSE_INIT_PROJECT_ID: aegisops
+  LANGFUSE_INIT_PROJECT_NAME: AegisOps
+  LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?set in .env}
+  LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?set in .env}
+  LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@aegisops.local}
+  LANGFUSE_INIT_USER_NAME: AegisOps Admin
+  LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:?set in .env}
+
+services:
+  langfuse-web:
+    profiles: [langfuse]
+    image: langfuse/langfuse:3
+    restart: unless-stopped  # waits out ClickHouse start-up on the first run
+    environment: *lfenv
+    ports: ["127.0.0.1:3103:3000"]
+    depends_on: [langfuse-postgres, langfuse-clickhouse, langfuse-redis, langfuse-minio]
+
+  langfuse-worker:
+    profiles: [langfuse]
+    image: langfuse/langfuse-worker:3
+    restart: unless-stopped
+    environment: *lfenv
+    depends_on: [langfuse-postgres, langfuse-clickhouse, langfuse-redis, langfuse-minio]
+
+  langfuse-postgres:
+    profiles: [langfuse]
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: langfuse, POSTGRES_PASSWORD: "${LANGFUSE_DB_PASSWORD}", POSTGRES_DB: langfuse }
+    volumes: [langfuse-postgres:/var/lib/postgresql/data]
+
+  langfuse-clickhouse:
+    profiles: [langfuse]
+    image: clickhouse/clickhouse-server:24.12
+    user: "101:101"
+    environment: { CLICKHOUSE_DB: default, CLICKHOUSE_USER: clickhouse, CLICKHOUSE_PASSWORD: "${LANGFUSE_CLICKHOUSE_PASSWORD}" }
+    volumes: [langfuse-clickhouse:/var/lib/clickhouse]
+
+  langfuse-redis:
+    profiles: [langfuse]
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_PASSWORD}", "--maxmemory-policy", "noeviction"]
+
+  langfuse-minio:
+    profiles: [langfuse]
+    image: cgr.dev/chainguard/minio:latest
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" /data'
+    environment: { MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: "${LANGFUSE_MINIO_PASSWORD}" }
+    volumes: [langfuse-minio:/data]
+
+volumes:
+  langfuse-postgres:
+  langfuse-clickhouse:
+  langfuse-minio:

@@ -1,0 +1,29 @@
+# uv workspace: the backend and the MCP server are separate Python packages that share one lock file.
+[tool.uv.workspace]
+members = ["backend", "mcp"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "PL", "RUF"]
+# E501: the formatter keeps code within the line length; long string literals are allowed
+ignore = ["E501", "PLR0913", "PLR0917", "PLR2004"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["aegisops", "aegisops_mcp"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/migrations/**" = ["E501"]
+"mcp/src/aegisops_mcp/tools/*.py" = ["PLR0915"]  # one register() per area defines every tool
+# simulation code: deliberately simple, runs only in the local Docker network
+"simulated-environment/**" = ["E501", "PLW0603", "ASYNC230", "ASYNC240", "S311", "S603", "S607", "S104", "PLR0911", "PLR0912", "PLR0915", "BLE001", "PLC0415", "SIM105"]
+"**/tests/**" = ["E501", "S101", "S311", "S603", "S607", "PLR2004", "PLC0415"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = ["backend/src", "mcp/src"]
+packages = ["aegisops", "aegisops_mcp"]

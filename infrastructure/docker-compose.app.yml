@@ -1,0 +1,58 @@
+# AegisOps itself in containers (profile "app"): API, investigation worker and dashboard.
+#   docker compose --profile app up -d --build      → dashboard http://127.0.0.1:3110, API http://127.0.0.1:8110
+# Ports differ from the local development servers (8100, 3100) so both can run side by side.
+# Values such as AEGISOPS_AUTH_SECRET come from the root .env (Compose reads it for ${...}).
+x-backend: &backend
+  profiles: [app]
+  build: { context: .., dockerfile: infrastructure/docker/backend.Dockerfile }
+  image: aegisops-api:local
+  restart: unless-stopped
+  networks: [default, sim]
+  extra_hosts: ["host.docker.internal:host-gateway"]  # Ollama runs on the host
+  environment: &backend-env
+    AEGISOPS_ENVIRONMENT: ${AEGISOPS_CONTAINER_ENVIRONMENT:-development}
+    AEGISOPS_DATABASE_URL: postgresql+asyncpg://aegisops:aegisops@postgres:5432/aegisops
+    AEGISOPS_REDIS_URL: redis://redis:6379/0
+    AEGISOPS_AUTH_SECRET: ${AEGISOPS_AUTH_SECRET:-}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    AEGISOPS_OLLAMA_URL: http://host.docker.internal:11434
+    AEGISOPS_RUN_WORKER_IN_API: "false"
+    AEGISOPS_OTEL_ENDPOINT: http://otel-collector:4317
+    AEGISOPS_MCP_PROMETHEUS_URL: http://prometheus:9090
+    AEGISOPS_MCP_LOKI_URL: http://loki:3100
+    AEGISOPS_MCP_TEMPO_URL: http://tempo:3200
+    AEGISOPS_MCP_CONTROLLER_URL: http://controller:8000
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  migrate:
+    <<: *backend
+    restart: "no"
+    working_dir: /app/backend
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8110:8100"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command: ["aegisops-worker"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    profiles: [app]
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args: { AEGISOPS_API_URL: "http://api:8100" }
+    image: aegisops-web:local
+    restart: unless-stopped
+    ports: ["127.0.0.1:3110:3100"]
+    depends_on: [api]

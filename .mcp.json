@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "aegisops": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        ".",
+        "aegisops-mcp"
+      ],
+      "env": {
+        "AEGISOPS_MCP_ROOTS": "[\".\"]"
+      }
+    }
+  }
+}

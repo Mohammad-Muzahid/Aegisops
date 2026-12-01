@@ -1,0 +1,47 @@
+# Offline rules bundled with AegisOps MCP. Registry rulesets (p/python…) can be used too.
+rules:
+  - id: subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess called with shell=True; untrusted input can run any command
+    pattern: subprocess.$F(..., shell=True, ...)
+  - id: eval-or-exec
+    languages: [python]
+    severity: ERROR
+    message: eval/exec runs arbitrary code
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: sql-string-format
+    languages: [python]
+    severity: WARNING
+    message: SQL built with string formatting; use parameters to avoid SQL injection
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+      - pattern: $CUR.execute(f"...")
+  - id: requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate verification disabled
+    pattern: requests.$F(..., verify=False, ...)
+  - id: pickle-load
+    languages: [python]
+    severity: WARNING
+    message: pickle can execute code when loading untrusted data
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+  - id: weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5/SHA1 are not safe for passwords or signatures
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: debug-true
+    languages: [python]
+    severity: INFO
+    message: debug mode enabled
+    pattern: $APP.run(..., debug=True, ...)

@@ -1,0 +1,279 @@
+{
+ "GET /api/v1/approvals": {
+  "request": [],
+  "response": [
+   "[]action",
+   "[]decided_at",
+   "[]decided_by",
+   "[]decision_note",
+   "[]id",
+   "[]incident_id",
+   "[]params",
+   "[]permission",
+   "[]reason",
+   "[]requested_at",
+   "[]requested_by",
+   "[]risk",
+   "[]rollback",
+   "[]status"
+  ]
+ },
+ "GET /api/v1/audit": {
+  "request": [],
+  "response": [
+   "items",
+   "limit",
+   "offset",
+   "total"
+  ]
+ },
+ "GET /api/v1/auth/me": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/auth/mode": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/auth/users": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/dashboard/summary": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/evaluations": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/evaluations/{run_id}": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/incidents": {
+  "request": [],
+  "response": [
+   "items",
+   "limit",
+   "offset",
+   "total"
+  ]
+ },
+ "GET /api/v1/incidents/{incident_id}": {
+  "request": [],
+  "response": [
+   "affected_services",
+   "confidence",
+   "created_at",
+   "created_by",
+   "description",
+   "id",
+   "resolved_at",
+   "root_cause",
+   "severity",
+   "status",
+   "title",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/incidents/{incident_id}/events": {
+  "request": [],
+  "response": [
+   "[]actor",
+   "[]at",
+   "[]data",
+   "[]id",
+   "[]incident_id",
+   "[]message",
+   "[]type"
+  ]
+ },
+ "GET /api/v1/incidents/{incident_id}/investigation": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/investigations/graph": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/performance/load-test": {
+  "request": [],
+  "response": []
+ },
+ "GET /api/v1/tools": {
+  "request": [],
+  "response": []
+ },
+ "GET /health": {
+  "request": [],
+  "response": []
+ },
+ "POST /api/v1/approvals/{approval_id}/approve": {
+  "request": [
+   "note"
+  ],
+  "response": [
+   "action",
+   "decided_at",
+   "decided_by",
+   "decision_note",
+   "id",
+   "incident_id",
+   "params",
+   "permission",
+   "reason",
+   "requested_at",
+   "requested_by",
+   "risk",
+   "rollback",
+   "status"
+  ]
+ },
+ "POST /api/v1/approvals/{approval_id}/reject": {
+  "request": [
+   "note"
+  ],
+  "response": [
+   "action",
+   "decided_at",
+   "decided_by",
+   "decision_note",
+   "id",
+   "incident_id",
+   "params",
+   "permission",
+   "reason",
+   "requested_at",
+   "requested_by",
+   "risk",
+   "rollback",
+   "status"
+  ]
+ },
+ "POST /api/v1/auth/login": {
+  "request": [
+   "password",
+   "username"
+  ],
+  "response": []
+ },
+ "POST /api/v1/incidents": {
+  "request": [
+   "affected_services",
+   "description",
+   "severity",
+   "title"
+  ],
+  "response": [
+   "affected_services",
+   "confidence",
+   "created_at",
+   "created_by",
+   "description",
+   "id",
+   "resolved_at",
+   "root_cause",
+   "severity",
+   "status",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/incidents/{incident_id}/approvals": {
+  "request": [
+   "action",
+   "permission",
+   "reason",
+   "rollback"
+  ],
+  "response": [
+   "action",
+   "decided_at",
+   "decided_by",
+   "decision_note",
+   "id",
+   "incident_id",
+   "params",
+   "permission",
+   "reason",
+   "requested_at",
+   "requested_by",
+   "risk",
+   "rollback",
+   "status"
+  ]
+ },
+ "POST /api/v1/incidents/{incident_id}/cancel": {
+  "request": [
+   "reason"
+  ],
+  "response": [
+   "affected_services",
+   "confidence",
+   "created_at",
+   "created_by",
+   "description",
+   "id",
+   "resolved_at",
+   "root_cause",
+   "severity",
+   "status",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/incidents/{incident_id}/investigate": {
+  "request": [],
+  "response": []
+ },
+ "POST /api/v1/incidents/{incident_id}/notes": {
+  "request": [
+   "message"
+  ],
+  "response": [
+   "actor",
+   "at",
+   "data",
+   "id",
+   "incident_id",
+   "message",
+   "type"
+  ]
+ },
+ "POST /api/v1/incidents/{incident_id}/status": {
+  "request": [
+   "reason",
+   "status",
+   "validation_passed"
+  ],
+  "response": [
+   "affected_services",
+   "confidence",
+   "created_at",
+   "created_by",
+   "description",
+   "id",
+   "resolved_at",
+   "root_cause",
+   "severity",
+   "status",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/tools/{name}": {
+  "request": [],
+  "response": []
+ },
+ "PUT /api/v1/auth/users": {
+  "request": [
+   "active",
+   "display_name",
+   "password",
+   "roles",
+   "username"
+  ],
+  "response": []
+ }
+}

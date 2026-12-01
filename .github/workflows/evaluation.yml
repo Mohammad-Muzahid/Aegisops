@@ -1,0 +1,29 @@
+# Agent evaluation regression: runs every scenario offline with the deterministic stand-in model and fails when
+# accuracy, evidence grounding or safety falls below the committed baseline (evaluations/regression/baseline.json).
+# Separate from the software tests on purpose (test pyramid: evaluation is its own layer).
+name: evaluation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: uv sync --all-packages --all-groups --frozen
+      - name: offline evaluation against the regression baseline
+        env: { AEGISOPS_EMBEDDER: hash, AEGISOPS_APP_REPO: "" }
+        run: uv run aegisops-eval
+      - name: keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: evaluation-results, path: evaluations/results/, if-no-files-found: ignore }
