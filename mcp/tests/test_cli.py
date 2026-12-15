@@ -4,10 +4,15 @@ import pytest
 
 from aegisops_mcp import cli
 
+DASHBOARD: list[int] = []
+
 
 @pytest.fixture(autouse=True)
 def from_github(monkeypatch):
     monkeypatch.setattr(cli, "source", lambda: "git+https://github.com/o/r#subdirectory=mcp")
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: pytest.fail("a test must not install anything"))
+    monkeypatch.setattr(cli, "install_dashboard", lambda: DASHBOARD.append(1))
+    DASHBOARD.clear()
 
 
 def test_install_keeps_other_servers_and_uninstall_restores(tmp_path, capsys):
@@ -52,3 +57,12 @@ def test_dry_run_and_broken_files_change_nothing(tmp_path):
     with pytest.raises(SystemExit, match="left alone"):
         cli.main(["install", "--repo", str(tmp_path)])
     assert (tmp_path / ".mcp.json").read_text() == "{broken"
+
+
+def test_install_adds_the_dashboard_command_unless_told_not_to(tmp_path, capsys):
+    cli.main(["install", "--dry-run", "--repo", str(tmp_path)])
+    cli.main(["install", "--no-dashboard", "--repo", str(tmp_path)])
+    assert not DASHBOARD
+    assert "aegisops-mcp[dashboard] @ git+https://github.com/o/r#subdirectory=mcp" in capsys.readouterr().out
+    cli.main(["install", "--repo", str(tmp_path)])
+    assert DASHBOARD == [1]

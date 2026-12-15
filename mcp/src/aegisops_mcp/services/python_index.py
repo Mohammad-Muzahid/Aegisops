@@ -16,6 +16,7 @@ Must not contain:
 """
 
 import ast
+import builtins
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -245,9 +246,22 @@ def _candidate(index: CodeIndex, module: ModuleInfo | None, caller: Symbol, raw:
         return module.imports[head] + (f".{rest}" if rest else "")
     if rest:
         return None
-    if f"{caller.module}.{raw}" in index.symbols:
-        return f"{caller.module}.{raw}"
-    candidates = [q for q in index.by_name.get(raw, []) if index.symbols[q].kind in ("function", "method")]
+    # the scopes Python itself looks in: inside this function, the functions around it, then the module
+    scope = caller.qualname
+    while scope.startswith(caller.module):
+        inside = index.symbols.get(scope)
+        if f"{scope}.{raw}" in index.symbols and not (inside and inside.kind == "class"):
+            return f"{scope}.{raw}"
+        if scope == caller.module:
+            break
+        scope = scope.rpartition(".")[0]
+    if hasattr(builtins, raw):
+        return None
+    # left over: a name that came in with `from x import *`; only when one Python function in the project has it
+    candidates = [
+        q for q in index.by_name.get(raw, [])
+        if index.symbols[q].kind == "function" and index.modules[index.symbols[q].module].language == "python"
+    ]  # fmt: skip
     return candidates[0] if len(candidates) == 1 else None
 
 

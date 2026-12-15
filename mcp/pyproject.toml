@@ -1,6 +1,6 @@
 [project]
 name = "aegisops-mcp"
-version = "0.4.0"
+version = "0.5.0"
 description = "Read-only code, Git, security and test intelligence for AI coding tools, over MCP"
 readme = "README.md"
 license = "MIT"
@@ -16,8 +16,16 @@ dependencies = [
   "httpx>=0.27",
 ]
 
+[project.optional-dependencies]
+# the desktop window; the MCP server does not need it
+dashboard = [
+  "pywebview>=6.2,<7; sys_platform != 'linux'",
+  "pywebview[qt6]>=6.2,<7; sys_platform == 'linux'",
+]
+
 [project.scripts]
 aegisops-mcp = "aegisops_mcp.cli:main"
+aegisops-dashboard = "aegisops_mcp.dashboard:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "types-networkx"]

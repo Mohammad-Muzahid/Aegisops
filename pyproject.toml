@@ -30,5 +30,9 @@ packages = ["aegisops", "aegisops_mcp"]
 
 # the LLM-judge libraries are an optional install (make evaluate-llm); CI type-checks without them
 [[tool.mypy.overrides]]
+module = "webview"  # only installed with the "dashboard" extra
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["openai", "openai.*", "deepeval", "deepeval.*", "ragas", "ragas.*"]
 ignore_missing_imports = true

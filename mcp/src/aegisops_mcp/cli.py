@@ -5,11 +5,15 @@ aegisops-mcp install [--platform X]   add it to a project's MCP configuration
 aegisops-mcp uninstall                remove it again
 aegisops-mcp status                   what is connected, and what the tools see in this project
 
-`install` writes only one entry named "aegisops" into the client's project file and keeps everything else.
+`install` writes only one entry named "aegisops" into the client's project file and keeps everything else. It also
+installs the command `aegisops-dashboard` for this user (`uv tool install`); `--no-dashboard` leaves that out.
 """
 
 import argparse
 import json
+import os
+import shutil
+import subprocess
 import sys
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
@@ -43,6 +47,34 @@ def source() -> str | None:
         revision = f"@{vcs['requested_revision']}" if vcs.get("requested_revision") else ""
         return f"{vcs['vcs']}+{data['url']}{revision}{tail}"
     return unquote(urlparse(data["url"]).path)
+
+
+def requirement() -> str:
+    """This copy with the dashboard window, as `uv tool install` takes it."""
+    origin = source()
+    if origin is None:
+        return "aegisops-mcp[dashboard]"
+    return f"aegisops-mcp[dashboard] @ {origin if '://' in origin else Path(origin).as_uri()}"
+
+
+def install_dashboard() -> None:
+    """Puts `aegisops-dashboard` on this user's computer. The MCP connection works without it, so a failure only warns."""
+    uv, wanted = os.environ.get("UV") or shutil.which("uv"), requirement()
+    by_hand = f'The dashboard command was not installed. To add it: uv tool install "{wanted}"'
+    if not uv:
+        print(by_hand)
+        return
+    print("Installing the aegisops-dashboard command…", flush=True)
+    done = subprocess.run([uv, "tool", "install", wanted], capture_output=True, text=True, check=False)  # noqa: S603
+    if done.returncode != 0:
+        print(f"{by_hand}\n{done.stderr.strip()[-500:]}")
+        return
+    print("To see this project in a window, type: aegisops-dashboard open")
+    where = subprocess.run(  # noqa: S603
+        [uv, "--color", "never", "tool", "dir", "--bin"], capture_output=True, text=True, check=False
+    )
+    if where.stdout.strip() not in os.environ.get("PATH", "").split(os.pathsep):
+        print("First run `uv tool update-shell` once and open a new terminal, so the command is found.")
 
 
 def entry(client: str) -> dict[str, Any]:
@@ -156,6 +188,9 @@ def main(argv: list[str] | None = None) -> None:
             sub.add_argument("--platform", choices=[*CLIENTS, "all"], default=default, help=f"default: {default}")
         if name == "install":
             sub.add_argument("--dry-run", action="store_true", help="show what would be written")
+            sub.add_argument(
+                "--no-dashboard", action="store_true", help="do not install the aegisops-dashboard command"
+            )
     given = list(sys.argv[1:] if argv is None else argv)
     args = parser.parse_args(given or ["serve"])
     if args.command is None:
@@ -169,7 +204,14 @@ def main(argv: list[str] | None = None) -> None:
         status(repo)
     else:
         clients = list(CLIENTS) if args.platform == "all" else [args.platform]
-        install(repo, clients, args.dry_run) if args.command == "install" else uninstall(repo, clients)
+        if args.command == "uninstall":
+            uninstall(repo, clients)
+            return
+        install(repo, clients, args.dry_run)
+        if args.dry_run and not args.no_dashboard:
+            print(f'would run: uv tool install "{requirement()}"')
+        elif not args.no_dashboard:
+            install_dashboard()
 
 
 if __name__ == "__main__":

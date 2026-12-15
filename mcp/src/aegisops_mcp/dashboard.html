@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- nothing can be loaded from or sent to the network by this page -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'">
+<title>AegisOps</title>
+<style>
+:root{color-scheme:light;--canvas:#eef3f0;--panel:#fff;--raised:#f1f5f3;--line:#dfe7e3;--text:#14201b;--muted:#5c6964;--green:#0f9f5a;--on-green:#fff;--bar:#1aa564;--good:#15803d;--warning:#a15c00;--serious:#c2410c;--critical:#b42318}
+:root[data-mode=dark]{color-scheme:dark;--canvas:#07090a;--panel:#111514;--raised:#1a201e;--line:#222a27;--text:#eef3f1;--muted:#8f9a96;--green:#3ee08f;--on-green:#04140b;--bar:#22a866;--good:#4ade80;--warning:#f0b247;--serious:#fb8a4c;--critical:#f97066}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--canvas);padding:12px 16px 8px}
+.top{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border:1px solid var(--line);border-radius:26px;background:var(--panel)}
+.mark{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--green);color:var(--on-green);flex:none}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.4px}
+.where{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--green)}
+.btn.main{background:var(--green);color:var(--on-green);border-color:var(--green)}
+.btn:disabled{opacity:.6;cursor:default}
+.layout{display:flex;gap:16px;padding:8px 16px 24px}
+nav{width:210px;flex:none;position:sticky;top:84px;align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:2px}
+nav button{border:0;background:none;text-align:left;border-radius:10px;padding:9px 12px;font-weight:500}
+nav button:hover{background:var(--raised)}
+nav button[aria-current=page]{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font-weight:600}
+main{flex:1;min-width:0}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.8px;margin:4px 0}
+h2{font-size:15px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;min-width:0;grid-column:span 12}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}
+.num{font-size:28px;font-weight:650;letter-spacing:-.8px;line-height:1.2}
+.muted{color:var(--muted)}.small{font-size:12px}
+.row{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:baseline}
+.row:first-of-type{border-top:0;padding-top:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.name{font-weight:600}
+.link{border:0;background:none;padding:0;text-align:left;font-weight:600;overflow-wrap:anywhere}
+.link:hover{color:var(--green);text-decoration:underline}
+.bar{height:8px;border-radius:0 4px 4px 0;background:var(--bar);margin-top:4px;min-width:3px}
+.barrow{margin-bottom:12px}.barrow div:first-child{display:flex;gap:12px}
+.num2{font-variant-numeric:tabular-nums;white-space:nowrap}
+code,.cmd{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cmd{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all}
+.tag{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--c,var(--line));border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px}
+.tag::before{content:attr(data-i);color:var(--c)}
+input[type=search]{width:100%;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--raised)}
+.results{max-height:300px;overflow:auto;margin-top:12px}
+.note{border:1px solid var(--warning);border-radius:14px;padding:10px 14px}
+@media(max-width:860px){.layout{flex-direction:column}nav{width:100%;position:static;flex-direction:row;overflow-x:auto;border-radius:999px;padding:6px}nav button{white-space:nowrap;border-radius:999px}.s3{grid-column:span 6}.s4,.s6{grid-column:span 12}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/></svg></span>
+  <span class="brand">AegisOps</span><span class="where" id="where"></span>
+  <button class="btn" id="refresh">Refresh</button><button class="btn" id="mode"></button>
+</div></header>
+<div class="layout"><nav id="nav" aria-label="Pages"></nav><main id="main" aria-live="polite"></main></div>
+<script>
+"use strict";
+// Names, paths and commit messages come from the project: they are only ever added as text, never as HTML.
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "onclick" || k === "oninput") n[k] = v; else if (k === "style") n.style.cssText = v; else if (v != null) n.setAttribute(k, v);
+  }
+  n.append(...kids.flat(Infinity).filter(k => k != null && k !== false).map(k => k instanceof Node ? k : String(k)));
+  return n;
+}
+async function ask(method, ...args) {
+  const r = await window.pywebview.api[method](...args);
+  if (r.error) throw new Error(r.error);
+  return r.data;
+}
+const fmt = n => Number(n).toLocaleString("en");
+const many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more || one + "s"}`;
+const card = (size, title, ...kids) => el("section", {class: "card " + size}, title && el("h2", {}, title), kids);
+const grid = (...kids) => el("div", {class: "grid"}, kids);
+const empty = text => el("p", {class: "muted", style: "margin:0"}, text);
+const note = text => el("div", {class: "note"}, text);
+const kpi = (label, value, hint) => card("s3", "", el("div", {class: "muted"}, label), el("div", {class: "num"}, value), hint && el("div", {class: "muted small"}, hint));
+const tag = (text, tone) => el("span", {class: "tag", style: `--c:var(--${tone})`, "data-i": tone === "good" ? "✓" : "!"}, text);
+const row = (...kids) => el("div", {class: "row"}, kids);
+const head = (title, sub) => [el("h1", {}, title), el("p", {class: "sub"}, sub)];
+const cmd = text => el("div", {class: "cmd"}, text);
+function rows(items, make, none, limit = 12) {
+  if (!items.length) return empty(none);
+  const box = el("div", {}, items.slice(0, limit).map(make));
+  if (items.length > limit) box.append(el("button", {class: "btn", style: "margin-top:8px", onclick: e => { e.target.remove(); box.append(...items.slice(limit).map(make)); }}, `Show ${fmt(items.length - limit)} more`));
+  return box;
+}
+function bars(items, none) {
+  if (!items.length) return empty(none);
+  const top = Math.max(...items.map(i => i.value));
+  return el("div", {}, items.map(i => el("div", {class: "barrow"},
+    el("div", {}, i.open ? el("button", {class: "link grow", onclick: i.open}, i.label) : el("span", {class: "grow"}, i.label), el("span", {class: "muted num2"}, i.text)),
+    el("div", {class: "bar", style: `width:${100 * i.value / top}%`}))));
+}
+const place = s => `${s.file}:${s.line}`;
+const symbol = s => row(el("div", {class: "grow"}, el("button", {class: "link", onclick: () => go("impact", s.name)}, s.name), el("div", {class: "muted small"}, s.route ? `${s.route} · ${place(s)}` : place(s))));
+
+const PAGES = {
+  overview: ["Overview", async () => {
+    const d = await ask("overview"), a = d.architecture;
+    const langs = Object.entries(d.languages).filter(([k]) => k !== "other").slice(0, 7);
+    return [...head(d.repository, "What is in this project and which parts the rest depends on."),
+      d.functions ? null : el("p", {}, note("Impact analysis reads Python, JavaScript and TypeScript; this project has none of them.")),
+      grid(kpi("Files", fmt(d.files), d.truncated ? "Limit reached: not every file was read" : "Dependencies and builds left out"), kpi("Functions", fmt(d.functions), `in ${many(a.modules, "module")}`),
+        kpi("Endpoints and pages", fmt(a.endpoints.length)), kpi("Tests", fmt(d.tests), `in ${many(a.test_modules, "test module")}`)),
+      grid(card("s6", "Most used functions", bars(d.most_called.map(f => ({label: f.name, value: f.callers, text: many(f.callers, "caller"), open: () => go("impact", f.name)})), "No calls between functions were found.")),
+        card("s6", "Most used modules", bars(a.most_depended_on.map(m => ({label: m.module, value: m.imported_by, text: many(m.imported_by, "import")})), "No imports between modules were found.")),
+        card("s6", "Languages", bars(langs.map(([k, n]) => ({label: k, value: n, text: many(n, "file")})), "No known file types were found.")),
+        card("s6", "Import cycles", el("p", {class: "muted"}, "Modules that import each other in a circle are harder to change and test."),
+          rows(a.import_cycles, c => row(el("div", {class: "grow"}, [...c, c[0]].join(" → "))), "None found.", 5))),
+      grid(card("", "Endpoints and pages", rows(a.endpoints, symbol, "None found.")))];
+  }],
+  impact: ["Change impact", async name => {
+    const out = el("div", {}), list = el("div", {class: "results"});
+    let turn = 0;
+    const input = el("input", {type: "search", placeholder: "Function, class or component name", "aria-label": "Function, class or component name", oninput: () => {
+      const mine = ++turn;
+      setTimeout(async () => {
+        if (mine !== turn) return;
+        if (!input.value.trim()) return list.replaceChildren();
+        try {
+          const found = await ask("symbols", input.value);
+          if (mine === turn) list.replaceChildren(rows(found, symbol, "Nothing with that name.", 40));
+        } catch (e) { if (mine === turn) list.replaceChildren(note(e.message)); }
+      }, 180);
+    }});
+    if (name) out.append(...impact(await ask("impact", name)));
+    else setTimeout(() => input.focus());
+    return [...head("Change impact", "Choose something you want to change, and see what could break."), grid(card("", "", input, list)), out];
+  }],
+  changes: ["My changes", async () => {
+    const d = await ask("changes");
+    return [...head("My changes", "Files changed since the last commit, and the tests to run for them."),
+      d.changed_files.length ? null : grid(card("", "", empty("Nothing has changed since the last commit."))),
+      d.changed_files.length ? grid(
+        card("", "Run these tests", d.commands.length ? d.commands.map(cmd) : empty("No test covers the changed files.")),
+        card("s6", `Changed files (${d.changed_files.length})`, rows(d.changed_files, f => row(el("div", {class: "grow"}, f)), "")),
+        card("s6", "Changed code without a test", rows(d.untested_changes, f => row(el("div", {class: "grow"}, f)), "None.")),
+        d.tests.length > 0 && card("", "Why these tests", rows(d.tests, t => row(el("div", {class: "grow"}, el("div", {class: "name"}, t.file), el("div", {class: "muted small"}, t.why.slice(0, 4).join(", ") + (t.why.length > 4 ? ` and ${t.why.length - 4} more` : "")))), "No tests found."))) : null];
+  }],
+  security: ["Security", async () => {
+    const [s, deps] = await Promise.all([ask("secrets"), ask("dependencies")]);
+    const out = el("div", {style: "margin-top:14px"});
+    const check = el("button", {class: "btn main", onclick: async () => {
+      check.disabled = true; check.textContent = "Checking…";
+      try {
+        const v = await ask("vulnerabilities");
+        out.replaceChildren(v.checked ? tag(v.vulnerable.length ? `${many(v.vulnerable.length, "package")} with known problems, ${v.checked} checked` : `No known problems in ${many(v.checked, "package")}`, v.vulnerable.length ? "serious" : "good") : empty(v.note),
+          v.vulnerable.length ? el("div", {style: "margin-top:14px"}, rows(v.vulnerable, p => row(el("div", {class: "grow"}, el("div", {class: "name"}, `${p.name} ${p.version}`), el("div", {class: "muted small"}, `${p.file} · ${p.advisories.join(", ")}`))), "")) : "");
+      } catch (e) { out.replaceChildren(note(e.message)); }
+      check.disabled = false; check.textContent = "Check again";
+    }}, "Check packages");
+    return [...head("Security", "Passwords and keys left in the code, and packages with known problems."),
+      grid(card("", "Possible secrets in the code", el("p", {}, tag(s.count ? `${many(s.count, "place")} to check` : "None found", s.count ? "serious" : "good")),
+        rows(s.findings, f => row(el("div", {class: "grow"}, el("div", {class: "name"}, f.type), el("div", {class: "muted small"}, place(f))), el("code", {class: "muted"}, f.preview)), "Files such as .env are never opened, so they are not part of this check.")),
+      card("", "Packages", el("p", {class: "muted"}, `${many(deps.declared, "package")} declared, ${fmt(deps.pinned)} with an exact version. Only those can be checked.` + (deps.pinned ? " The check sends their names and versions to the public OSV database." : "")), deps.pinned > 0 && check, out))];
+  }],
+  history: ["History", async () => {
+    const list = await ask("commits");
+    return [...head("History", "The latest commits."), grid(card("", "", rows(list, c => row(el("div", {class: "grow"}, el("div", {class: "name"}, c.subject), el("div", {class: "muted small"}, `${c.author} · ${new Date(c.date).toLocaleString()} · ${c.short}`)), el("span", {class: "muted num2"}, `${many(c.files, "file")}  +${fmt(c.added)} −${fmt(c.deleted)}`)), "No commits yet.", 20)))];
+  }],
+};
+function impact(d) {
+  if (d.ambiguous) return [grid(card("", "More than one has this name. Choose one:", rows(d.candidates, symbol, "")))];
+  return [
+    grid(card("", "", el("div", {class: "num", style: "font-size:20px;overflow-wrap:anywhere"}, d.symbol.name), el("p", {class: "muted", style: "margin:2px 0 12px"}, place(d.symbol)),
+      tag(`${d.risk} risk`, {low: "good", medium: "warning", high: "serious"}[d.risk]))),
+    grid(kpi("Direct callers", fmt(d.direct_callers.length)), kpi("Indirect callers", fmt(d.indirect_callers.length)), kpi("Endpoints and pages", fmt(d.affected_endpoints.length)), kpi("Test files", fmt(d.affected_tests.length))),
+    grid(card("", "Before you finish the change", d.recommended_validation.map(v => v.startsWith("Run: ") ? cmd(v.slice(5)) : el("p", {style: "margin:0 0 8px"}, v)), d.security_implications.map(v => el("p", {class: "muted", style: "margin:0 0 8px"}, v))),
+      card("s6", "Direct callers", rows(d.direct_callers, symbol, "Nothing in this project calls it directly.")), card("s6", "Endpoints and pages that reach it", rows(d.affected_endpoints, symbol, "None.")),
+      card("s6", "Indirect callers", rows(d.indirect_callers, symbol, "None.")), card("s6", "Tests that cover it", rows(d.affected_tests, t => row(el("div", {class: "grow"}, t)), "None. Add one before changing it."))),
+    el("p", {class: "muted small"}, d.limits)];
+}
+let current = ["overview"], visit = 0;
+async function go(page, arg) {
+  current = [page, arg];
+  const mine = ++visit, main = $("main");
+  for (const b of $("nav").children) b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  main.replaceChildren(el("h1", {}, PAGES[page][0]), el("p", {class: "sub"}, "Reading the project…"));
+  let content;
+  try { content = await PAGES[page][1](arg); }
+  catch (e) { content = [el("h1", {}, PAGES[page][0]), el("p", {}, note(e.message))]; }
+  if (mine === visit) { main.replaceChildren(...content.filter(Boolean)); scrollTo(0, 0); }
+}
+function mode(m) { document.documentElement.dataset.mode = m; $("mode").textContent = m === "dark" ? "Light" : "Dark"; $("mode").setAttribute("aria-label", `Use ${m === "dark" ? "light" : "dark"} colours`); }
+mode(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("mode").onclick = () => mode(document.documentElement.dataset.mode === "dark" ? "light" : "dark");
+$("refresh").onclick = () => { where(); go(...current); };
+$("nav").append(...Object.entries(PAGES).map(([k, [label]]) => el("button", {"data-page": k, onclick: () => go(k)}, label)));
+async function where() {
+  const o = await ask("overview").catch(() => null), b = await ask("branch").catch(() => "");
+  if (o) $("where").textContent = b ? `${o.path} · branch ${b}` : o.path;
+}
+let started = false;
+function start() { if (!started && window.pywebview?.api?.overview) { started = true; go("overview"); where(); } }
+addEventListener("pywebviewready", start);
+start();
+</script>
+</body>
+</html>

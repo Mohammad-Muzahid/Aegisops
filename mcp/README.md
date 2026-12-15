@@ -14,19 +14,35 @@ uvx --from "git+https://github.com/Mohammad-Muzahid/Aegisops#subdirectory=mcp" a
 
 Restart Claude Code in that folder and approve the server `aegisops` once. Other tools: add `--platform cursor`,
 `vscode`, `gemini` or `all`. `--dry-run` shows what would be written. The command adds one entry to the project's MCP
-file and keeps everything else.
+file and keeps everything else. It also installs the command `aegisops-dashboard` for your user (`--no-dashboard`
+leaves that out).
+
+## See the project in a window
+
+```bash
+aegisops-dashboard open
+```
+
+Type it in the project's folder, or add `--repo <folder>`. A window opens on your computer with the project's overview,
+what a change could break, the tests for your changed files, secrets, vulnerable packages and the latest commits. It
+only reads, and it has no web address: there is no server or port. If the terminal does not know the command, run
+`uv tool update-shell` once and open a new terminal.
+
+macOS uses its built-in web view, Windows uses WebView2 (part of Windows 11), Linux installs Qt (a large download).
+Tested on macOS only.
 
 To type less, install the command once, then run `aegisops-mcp install` in any project:
 
 ```bash
-uv tool install "git+https://github.com/Mohammad-Muzahid/Aegisops#subdirectory=mcp"
+uv tool install "aegisops-mcp[dashboard] @ git+https://github.com/Mohammad-Muzahid/Aegisops#subdirectory=mcp"
 ```
 
 | Command | What it does |
 |---|---|
 | `aegisops-mcp install` | connect this project |
+| `aegisops-dashboard open` | show this project in a window |
 | `aegisops-mcp status` | what is connected, and how many modules, functions, calls and endpoints it sees |
-| `aegisops-mcp uninstall` | remove it from this project |
+| `aegisops-mcp uninstall` | remove it from this project (`uv tool uninstall aegisops-mcp` removes the commands) |
 | `aegisops-mcp serve` | run the server (your AI tool does this) |
 
 Update: `uvx --refresh --from "git+https://github.com/Mohammad-Muzahid/Aegisops#subdirectory=mcp" aegisops-mcp status` (or `uv tool upgrade aegisops-mcp`).

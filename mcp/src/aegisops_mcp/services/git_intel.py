@@ -1,6 +1,6 @@
 """Git intelligence: recent commits, changed files, one commit in detail, a file's history.
 
-Read-only: only `log`, `show`, `diff` and `rev-parse` are run. References are validated so they cannot be
+Read-only: only `log`, `show`, `diff`, `ls-files` and `rev-parse` are run. References are validated so they cannot be
 passed as command-line options.
 """
 
@@ -49,6 +49,13 @@ def changed_files(repo: Path, timeout: float, base: str, head: str = "HEAD") -> 
         added, deleted = lines.get(name, ("0", "0"))
         out.append({"file": name, "status": status[0], "added": added, "deleted": deleted})
     return out
+
+
+def uncommitted_files(repo: Path, timeout: float) -> list[str]:
+    """Files changed since the last commit, new files included, relative to `repo`."""
+    tracked = run(repo, ["diff", "--name-only", "--relative", "-z", "HEAD"], timeout)
+    new = run(repo, ["ls-files", "--others", "--exclude-standard", "-z"], timeout)
+    return sorted({f for f in (tracked + new).split("\0") if f})
 
 
 def commit_detail(repo: Path, timeout: float, ref: str) -> dict[str, Any]:

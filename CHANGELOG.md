@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — Project dashboard in its own window (2026-12-15)
+
+- `aegisops-dashboard open` shows the current project in a desktop window: overview, change impact, changed files and
+  the tests for them, secrets, vulnerable packages, history. It only reads. No Docker, browser, web server or port.
+- `aegisops-mcp install` also installs that command for the user (`uv tool install`); `--no-dashboard` leaves it out.
+- Fixed: a Python call such as `len()` could be linked to a JavaScript function or a method with the same name, which
+  gave impact analysis false callers. Bare names now follow Python's own lookup rules.
+
 ## 0.17.0 — MCP server for any project, no sign-in (2026-12-15)
 
 - `aegisops-mcp install` connects Claude Code, Cursor, VS Code or Gemini CLI to a project; `status` and `uninstall` too.
