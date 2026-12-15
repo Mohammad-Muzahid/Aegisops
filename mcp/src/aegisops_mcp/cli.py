@@ -59,7 +59,7 @@ def requirement() -> str:
 
 def install_dashboard() -> None:
     """Puts `aegisops-dashboard` on this user's computer. The MCP connection works without it, so a failure only warns."""
-    uv, wanted = os.environ.get("UV") or shutil.which("uv"), requirement()
+    uv, wanted = shutil.which("uv"), requirement()
     by_hand = f'The dashboard command was not installed. To add it: uv tool install "{wanted}"'
     if not uv:
         print(by_hand)
