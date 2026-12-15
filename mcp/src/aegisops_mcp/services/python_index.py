@@ -17,6 +17,7 @@ Must not contain:
 
 import ast
 import builtins
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -222,7 +223,48 @@ def build_index(root: Path, max_files: int, max_bytes: int) -> CodeIndex:
         index.modules[info.name] = info
         index.symbols[info.name] = Symbol(info.name, info.name.rsplit(".", 1)[-1], "module", rel, 1, 1, info.name)
         _Visitor(index, info, rel).visit(tree)
+    _link_source_folders(index)
     return index
+
+
+def _link_source_folders(index: CodeIndex) -> None:
+    """Code below a subfolder is imported by a shorter name: `shop.cart` for backend/src/shop/cart.py.
+
+    Python finds it because backend/src, or the folder the program starts in, is on its path. Here a folder counts as
+    such a starting point when it is not a package itself and is called src or lib, or contains the importing file.
+    """
+    short: dict[str, list[tuple[list[str], str]]] = {}  # import name → (starting folder, module)
+    for name in index.modules:
+        parts = name.split(".")
+        for cut in range(1, len(parts)):
+            if ".".join(parts[:cut]) not in index.modules and parts[cut] not in sys.stdlib_module_names:
+                short.setdefault(".".join(parts[cut:]), []).append((parts[:cut], name))
+
+    def full(importer: list[str], target: str) -> str:
+        parts = target.split(".")
+        for end in range(len(parts), 0, -1):
+            head = ".".join(parts[:end])
+            if head in index.modules:
+                return target
+            near = [
+                (_shared(start, importer), name) for start, name in short.get(head, [])
+                if start[-1] in ("src", "lib") or importer[: len(start)] == start
+            ]  # fmt: skip
+            best = [name for depth, name in near if depth == max(near)[0]]
+            if len(best) == 1:
+                return ".".join([best[0], *parts[end:]])
+            if best:
+                return target  # two projects have it and neither is nearer: left unresolved
+        return target
+
+    for module in index.modules.values():
+        folder = module.name.split(".")
+        module.imports = {local: full(folder, target) for local, target in module.imports.items()}
+        module.imported_modules = {full(folder, target) for target in module.imported_modules}
+
+
+def _shared(a: list[str], b: list[str]) -> int:
+    return next((i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), min(len(a), len(b)))
 
 
 def _member(owner: str | None, rest: str) -> str | None:

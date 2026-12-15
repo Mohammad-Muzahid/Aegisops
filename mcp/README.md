@@ -24,8 +24,8 @@ aegisops-dashboard open
 ```
 
 Type it in the project's folder, or add `--repo <folder>`. A window opens on your computer with the project's overview,
-what a change could break, the tests for your changed files, secrets, vulnerable packages and the latest commits. It
-only reads, and it has no web address: there is no server or port. If the terminal does not know the command, run
+what a change could break, the tests for your changed files, a map of the packages, secrets, risky code patterns,
+vulnerable packages and the latest commits. It only reads, and it has no web address: there is no server or port. If the terminal does not know the command, run
 `uv tool update-shell` once and open a new terminal.
 
 macOS uses its built-in web view, Windows uses WebView2 (part of Windows 11), Linux installs Qt (a large download).

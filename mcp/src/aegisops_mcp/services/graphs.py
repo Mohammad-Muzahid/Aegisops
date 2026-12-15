@@ -47,7 +47,12 @@ def build_graphs(index: CodeIndex) -> Graphs:
     known = set(index.modules)
     for mod in index.modules.values():
         imports.add_node(mod.name)
-        named = {v.rsplit(".", 1)[0] for v in mod.imports.values()} if mod.language == "python" else set()
+        # `from folder import module` names the module itself; `from module import name` names something inside it
+        named = (
+            {v if v in known else v.rsplit(".", 1)[0] for v in mod.imports.values()}
+            if mod.language == "python"
+            else set()
+        )
         for target in mod.imported_modules | named:
             dest = target if target in known else next((k for k in known if target.startswith(k + ".")), None)
             if dest and dest != mod.name:
@@ -166,3 +171,41 @@ def graph_json(g: "nx.DiGraph[str]", focus: str | None = None, depth: int = 2, l
     allowed = set(nodes)
     edges = [{"from": a, "to": b} for a, b in g.edges if a in allowed and b in allowed]
     return {"nodes": nodes, "edges": edges, "truncated": g.number_of_nodes() > limit}
+
+
+def package_map(index: CodeIndex, graphs: Graphs, groups: int = 18) -> dict[str, Any]:
+    """Folders of production code and how often they import each other, small enough to draw.
+
+    Starts at the top folders and opens the largest one until there are about `groups` of them, so a project that keeps
+    everything under one folder is still shown in parts.
+    """
+    folders = {m.name: tuple(m.name.split(".")[:-1]) or (m.name,) for m in index.modules.values() if not m.is_test}
+    group = {name: parts[:1] for name, parts in folders.items()}
+    closed: set[tuple[str, ...]] = set()
+    while len(set(group.values())) < groups:
+        sizes: dict[tuple[str, ...], int] = {}
+        for key in group.values():
+            sizes[key] = sizes.get(key, 0) + 1
+        biggest = max((k for k in sizes if k not in closed), key=lambda k: (sizes[k], k), default=None)
+        if biggest is None:
+            break
+        members = [name for name, key in group.items() if key == biggest]
+        if all(folders[name] == biggest for name in members):
+            closed.add(biggest)
+        for name in members:
+            group[name] = folders[name][: len(biggest) + 1]
+    names = {name: ".".join(key) for name, key in group.items()}
+    modules: dict[str, int] = {}
+    for label in names.values():
+        modules[label] = modules.get(label, 0) + 1
+    links: dict[tuple[str, str], int] = {}
+    for a, b in graphs.imports.edges:
+        if a in names and b in names and names[a] != names[b]:
+            pair = (names[a], names[b])
+            links[pair] = links.get(pair, 0) + 1
+    shown = sorted(modules, key=lambda k: (-modules[k], k))[: 2 * groups]
+    return {
+        "packages": [{"name": k, "modules": modules[k]} for k in shown],
+        "links": [{"from": a, "to": b, "imports": n} for (a, b), n in links.items() if a in shown and b in shown],
+        "hidden": len(modules) - len(shown),
+    }

@@ -64,13 +64,18 @@ class Api:
             key=lambda x: (-x[0], x[1]),
         )  # fmt: skip
         return {
-            "path": str(self._repo),
             **repository.structure(self._repo, self._settings),
             "functions": sum(s.kind in ("function", "method") for s in index.symbols.values()),
             "tests": testing.discover(index)["tests"],
+            "tested": testing.reached_by_tests(index, found.graphs),
             "architecture": graphs.architecture(index, found.graphs),
             "most_called": [{"name": q, "callers": n, "file": index.symbols[q].file} for n, q in used[:10] if n],
         }
+
+    @_answer
+    def packages(self) -> dict[str, Any]:
+        found = self._analysis()
+        return graphs.package_map(found.index, found.graphs)
 
     @_answer
     def symbols(self, text: str) -> list[dict[str, Any]]:
@@ -103,6 +108,8 @@ class Api:
         found = self._analysis()
         result = testing.impacted_tests(found.index, found.graphs, changed)
         tests = [t["file"] for t in result["tests"]]
+        code = {m.file for m in found.index.modules.values()}
+        result["other_files"] = sum(f not in code for f in result["changed_files"])
         return {**result, "commands": test_commands.commands(self._repo, tests) if tests else []}
 
     @_answer
@@ -110,9 +117,13 @@ class Api:
         return security.find_secrets(self._repo, self._settings)
 
     @_answer
-    def dependencies(self) -> dict[str, int]:
-        deps = security.dependencies(self._repo)
-        return {"declared": len(deps), "pinned": sum(bool(d["version"]) for d in deps)}
+    def semgrep(self) -> dict[str, Any]:
+        """Risky code patterns, with the rules that come with AegisOps (offline)."""
+        return security.semgrep(self._repo, self._settings)
+
+    @_answer
+    def dependencies(self) -> list[dict[str, str]]:
+        return security.dependencies(self._repo)
 
     @_answer
     def vulnerabilities(self) -> dict[str, Any]:
@@ -125,8 +136,16 @@ class Api:
         return git_intel.recent_commits(self._repo, self._settings.command_timeout_s, MAX_ROWS)
 
     @_answer
-    def branch(self) -> str:
-        return git.run(self._repo, ["branch", "--show-current"], self._settings.command_timeout_s).strip()
+    def activity(self) -> list[dict[str, Any]]:
+        return git_intel.commits_per_day(self._repo, self._settings.command_timeout_s)
+
+    @_answer
+    def project(self) -> dict[str, str]:
+        try:
+            branch = git.run(self._repo, ["branch", "--show-current"], self._settings.command_timeout_s).strip()
+        except ToolError:
+            branch = ""  # not a Git project
+        return {"name": self._repo.name, "path": str(self._repo), "branch": branch}
 
 
 def page() -> str:
@@ -142,7 +161,7 @@ def show(repo: Path) -> None:
     import webview  # noqa: PLC0415  (only installed with the "dashboard" extra)
 
     window = webview.create_window(f"AegisOps: {repo.name}", html=page(), js_api=Api(repo, project_settings(repo)),
-                                   width=1240, height=840, min_size=(420, 520), text_select=True)  # fmt: skip
+                                   width=1400, height=920, min_size=(420, 520), text_select=True)  # fmt: skip
 
     def ready() -> None:
         print(READY, flush=True)

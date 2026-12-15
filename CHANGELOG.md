@@ -7,6 +7,9 @@
 - `aegisops-mcp install` also installs that command for the user (`uv tool install`); `--no-dashboard` leaves it out.
 - Fixed: a Python call such as `len()` could be linked to a JavaScript function or a method with the same name, which
   gave impact analysis false callers. Bare names now follow Python's own lookup rules.
+- The window has the same design as the web dashboard, and a software map of how the packages depend on each other.
+- Fixed: Python code below a subfolder (`backend/src/shop`, imported as `shop`) was not linked to its callers, imports
+  and tests; neither was `from folder import module`. In this repository: 1,596 recognised calls instead of 760.
 
 ## 0.17.0 — MCP server for any project, no sign-in (2026-12-15)
 

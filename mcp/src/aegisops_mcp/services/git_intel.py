@@ -4,6 +4,8 @@ Read-only: only `log`, `show`, `diff`, `ls-files` and `rev-parse` are run. Refer
 passed as command-line options.
 """
 
+from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +51,15 @@ def changed_files(repo: Path, timeout: float, base: str, head: str = "HEAD") -> 
         added, deleted = lines.get(name, ("0", "0"))
         out.append({"file": name, "status": status[0], "added": added, "deleted": deleted})
     return out
+
+
+def commits_per_day(repo: Path, timeout: float, days: int = 30) -> list[dict[str, Any]]:
+    """Commits on each of the last `days` days, today last, days without a commit included."""
+    out = run(repo, ["log", f"--since={days + 1} days ago", "--format=%cd", "--date=short-local"], timeout)
+    counts = Counter(out.split())
+    today = date.today()
+    dates = [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
+    return [{"date": d, "commits": counts[d]} for d in dates]
 
 
 def uncommitted_files(repo: Path, timeout: float) -> list[str]:

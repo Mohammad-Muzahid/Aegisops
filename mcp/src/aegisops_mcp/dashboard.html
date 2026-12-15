@@ -7,74 +7,145 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'">
 <title>AegisOps</title>
 <style>
-:root{color-scheme:light;--canvas:#eef3f0;--panel:#fff;--raised:#f1f5f3;--line:#dfe7e3;--text:#14201b;--muted:#5c6964;--green:#0f9f5a;--on-green:#fff;--bar:#1aa564;--good:#15803d;--warning:#a15c00;--serious:#c2410c;--critical:#b42318}
-:root[data-mode=dark]{color-scheme:dark;--canvas:#07090a;--panel:#111514;--raised:#1a201e;--line:#222a27;--text:#eef3f1;--muted:#8f9a96;--green:#3ee08f;--on-green:#04140b;--bar:#22a866;--good:#4ade80;--warning:#f0b247;--serious:#fb8a4c;--critical:#f97066}
+/* Same design as the web dashboard: colours and sizes follow frontend/src/theme/theme.ts and components/ui.tsx. */
+:root{color-scheme:light;--canvas:#eef3f0;--panel:#fff;--raised:#f1f5f3;--row:#f7faf8;--line:#dfe7e3;--track:#e3ebe7;--pill:#dfe7e3;--text:#14201b;--muted:#5c6964;--green:#0f9f5a;--on-green:#fff;--good:#15803d;--warning:#a15c00;--serious:#c2410c;--critical:#b42318;--neutral:#5b6474;--glow:10%;--sheen:transparent;--shade:0 1px 2px rgba(16,40,30,.06),0 8px 24px rgba(16,40,30,.05)}
+:root[data-mode=dark]{color-scheme:dark;--canvas:#07090a;--panel:#111514;--raised:#1a201e;--row:#151a18;--line:#222a27;--track:#222a27;--pill:#252d2a;--text:#eef3f1;--muted:#8f9a96;--green:#3ee08f;--on-green:#04140b;--good:#4ade80;--warning:#f0b247;--serious:#fb8a4c;--critical:#f97066;--neutral:#9aa4b2;--glow:14%;--sheen:rgba(255,255,255,.025);--shade:inset 0 1px 0 rgba(255,255,255,.04)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
+body{margin:0;min-height:100vh;color:var(--text);font:14px/1.43 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 85% -10%,color-mix(in srgb,var(--green) 7%,transparent),transparent 60%) fixed var(--canvas)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}p{margin:0}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
-header{position:sticky;top:0;z-index:2;background:var(--canvas);padding:12px 16px 8px}
-.top{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border:1px solid var(--line);border-radius:26px;background:var(--panel)}
-.mark{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--green);color:var(--on-green);flex:none}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.4px}
-.where{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
-.btn:hover{border-color:var(--green)}
-.btn.main{background:var(--green);color:var(--on-green);border-color:var(--green)}
-.btn:disabled{opacity:.6;cursor:default}
-.layout{display:flex;gap:16px;padding:8px 16px 24px}
-nav{width:210px;flex:none;position:sticky;top:84px;align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:2px}
-nav button{border:0;background:none;text-align:left;border-radius:10px;padding:9px 12px;font-weight:500}
-nav button:hover{background:var(--raised)}
-nav button[aria-current=page]{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font-weight:600}
-main{flex:1;min-width:0}
-h1{font-size:28px;line-height:1.2;letter-spacing:-.8px;margin:4px 0}
-h2{font-size:15px;margin:0 0 12px}
-.sub{color:var(--muted);margin:0 0 20px}
+svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
+header{position:sticky;top:0;z-index:5;padding:12px 16px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--canvas) 72%,transparent)}
+.top{display:flex;align-items:center;gap:12px;height:52px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel) 80%,transparent)}
+.logo{display:flex;align-items:center;gap:10px;width:232px;padding-left:4px;font-weight:700;font-size:18px;letter-spacing:-.4px;flex:none}
+.mark{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--on-green);background:linear-gradient(135deg,var(--green),color-mix(in srgb,var(--green) 35%,transparent));box-shadow:0 0 18px color-mix(in srgb,var(--green) 35%,transparent)}
+.mark svg{width:16px;height:16px;fill:currentColor}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip.st{border-color:var(--c);padding-left:4px}.chip.st svg{width:18px;height:18px;color:var(--c)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 18%,transparent);margin-right:2px}
+.round{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;flex:none;padding:0}
+.round:hover{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.dot::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--green)}
+.jump{position:relative;width:280px}
+.field{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid color-mix(in srgb,var(--text) 23%,transparent);border-radius:999px;background:var(--raised)}
+.field:focus-within{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.field input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px}
+.field input::placeholder{color:var(--muted)}
+.menu{position:absolute;z-index:6;top:46px;left:0;right:0;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:10px}
+.menu button:hover,.menu button.on{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green)}
+[hidden]{display:none!important}
+.layout{display:flex;gap:16px;padding:0 16px 16px}
+nav{width:252px;flex:none;position:sticky;top:84px;margin-top:12px;align-self:flex-start;height:calc(100vh - 100px);overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:24px;background:var(--panel)}
+nav h3{margin:0;padding:0 12px;font-size:11px;line-height:2.66;letter-spacing:1px;font-weight:600;text-transform:uppercase;color:var(--muted);opacity:.7}
+nav button{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:2px;min-height:42px;padding:10px 16px;border:0;border-radius:30px;background:none;text-align:left;font-size:14px;font-weight:500}
+nav div{margin-bottom:12px}
+nav button:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+nav button[aria-current]{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font-weight:600}
+nav b{margin-left:auto;background:var(--green);color:var(--on-green);border-radius:999px;font-size:12px;line-height:20px;padding:0 8px}
+.burger,.back{display:none}
+main{flex:1;min-width:0;padding-top:8px}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--muted);margin-bottom:10px}.crumb svg{width:16px;height:16px}.crumb b{color:var(--text);font-weight:500}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:24px}.head>div:first-child{flex:1 1 320px;min-width:0}
+h1{font-size:32px;line-height:1.235;font-weight:650;letter-spacing:-.8px;margin:0;overflow-wrap:anywhere}
+.sub{font-size:16px;color:var(--muted);margin-top:4px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 16px;border:1px solid var(--line);border-radius:999px;background:none;font-weight:600;white-space:nowrap}
+.btn svg{width:18px;height:18px}.btn:hover{border-color:var(--green)}
+.btn.main{background:var(--green);border-color:var(--green);color:var(--on-green);min-height:40px}
+.btn:disabled{background:color-mix(in srgb,var(--text) 12%,transparent);border-color:transparent;color:var(--muted);cursor:default}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;min-width:0;grid-column:span 12}
-.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}
-.num{font-size:28px;font-weight:650;letter-spacing:-.8px;line-height:1.2}
-.muted{color:var(--muted)}.small{font-size:12px}
-.row{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:baseline}
-.row:first-of-type{border-top:0;padding-top:0}
-.grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.name{font-weight:600}
-.link{border:0;background:none;padding:0;text-align:left;font-weight:600;overflow-wrap:anywhere}
-.link:hover{color:var(--green);text-decoration:underline}
-.bar{height:8px;border-radius:0 4px 4px 0;background:var(--bar);margin-top:4px;min-width:3px}
-.barrow{margin-bottom:12px}.barrow div:first-child{display:flex;gap:12px}
-.num2{font-variant-numeric:tabular-nums;white-space:nowrap}
-code,.cmd{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.cmd{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all}
-.tag{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--c,var(--line));border-radius:999px;padding:2px 10px;font-weight:600;font-size:12.5px}
-.tag::before{content:attr(data-i);color:var(--c)}
-input[type=search]{width:100%;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--raised)}
-.results{max-height:300px;overflow:auto;margin-top:12px}
-.note{border:1px solid var(--warning);border-radius:14px;padding:10px 14px}
-@media(max-width:860px){.layout{flex-direction:column}nav{width:100%;position:static;flex-direction:row;overflow-x:auto;border-radius:999px;padding:6px}nav button{white-space:nowrap;border-radius:999px}.s3{grid-column:span 6}.s4,.s6{grid-column:span 12}}
+.s12,.s8,.s6,.s4,.s3{grid-column:span 12;min-width:0}
+@media(min-width:600px){.s3{grid-column:span 6}}
+@media(min-width:900px){.s4,.s6.m{grid-column:span 6}}
+@media(min-width:1200px){.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s3{grid-column:span 3}}
+.wrap{position:relative;height:100%}
+.card{height:100%;padding:22px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,var(--sheen),transparent 40%),var(--panel);box-shadow:var(--shade);display:flex;flex-direction:column}
+.card.glow{background:radial-gradient(420px 220px at 85% 0%,color-mix(in srgb,var(--green) var(--glow),transparent),transparent 70%),var(--panel)}
+.card.kpi{padding:18px}
+.body{flex:1;min-height:0;min-width:0}
+.eye{font-size:12px;line-height:1.66;color:var(--muted)}.ttl{font-size:15px;font-weight:600;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
+.notched .eye,.notched .ttl{padding-right:96px}
+/* the notch is cut in the canvas colour, with inverted corners drawn by radial gradients */
+.notch{position:absolute;top:-1px;right:-1px;z-index:1;display:flex;gap:6px;padding:7px 7px 9px 9px;background:var(--canvas);border-bottom-left-radius:22px}
+.notch::before,.notch::after{content:"";position:absolute;width:18px;height:18px;background:radial-gradient(circle at 0 100%,transparent 17.5px,var(--canvas) 18px)}
+.notch::before{left:-17px;top:0}.notch::after{right:0;bottom:-17px}
+.notch .round{width:36px;height:36px;background:var(--raised)}.notch .round:hover{background:color-mix(in srgb,var(--green) 14%,var(--raised))}
+.big{font-size:36px;font-weight:650;letter-spacing:-1px;line-height:1.1}.big small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:6px}
+.hero{font-size:56px;letter-spacing:-2px;line-height:1}.hero small{font-size:18px}
+.fifty{font-size:52px;letter-spacing:-2px;line-height:1}
+.kpih{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--muted)}.kpih>span:first-child{flex:1}
+.disc{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}.disc svg{width:20px;height:20px}
+.kpiv{font-size:30px;font-weight:650;letter-spacing:-.8px;line-height:1.15;margin-top:4px}
+.flex{display:flex;gap:24px;align-items:center}.facts{display:flex;gap:24px}.facts b{display:block;font-size:16px;font-weight:600;line-height:1.5}
+.muted{color:var(--muted)}.small{font-size:12px;line-height:1.66}.strong{font-weight:600}
+.orb{position:absolute;right:24px;top:0;width:200px;height:200px;pointer-events:none;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.herospark{margin:32px 224px 0 0}
+@media(max-width:899px){.orb{display:none}.herospark{margin-right:0}}
+.spark{position:relative}.spark svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-100%);padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12px;white-space:nowrap}
+.pills{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:16px}.pills>div{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;line-height:1.66;color:var(--muted)}
+.pills i{width:100%;max-width:22px;min-height:10px;border-radius:999px;background:var(--pill)}.pills .on{color:var(--text);font-weight:600}.pills .on i{background:var(--green);box-shadow:0 0 16px color-mix(in srgb,var(--green) 33%,transparent)}
+.stage{display:flex;gap:4px;height:14px;margin-top:24px}.stage i{border-radius:999px;background:var(--green)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12px;line-height:1.66;color:var(--muted)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:8px;height:8px;border-radius:50%;background:var(--green)}.legend b{color:var(--text)}
+.ring{position:relative;flex:none}.ring b{position:absolute;inset:0;display:grid;place-items:center;font-weight:650}
+.bars{display:grid;gap:12px}.bars>div>div:first-child{display:flex;gap:8px;margin-bottom:4px}.bars .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .t{height:8px;border-radius:999px;background:var(--track)}.bars .t i{display:block;height:100%;min-width:8px;border-radius:999px;background:var(--green)}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);white-space:nowrap}tr:last-child>td{border-bottom:0}tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+td{overflow-wrap:anywhere}.r{text-align:right}.nw{white-space:nowrap}
+.link{border:0;background:none;padding:0;text-align:left;font-weight:500;overflow-wrap:anywhere}.link:hover{color:var(--green);text-decoration:underline}
+.item{padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--row);margin-bottom:8px;overflow-wrap:anywhere}
+code,.cmd,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.cmd{white-space:pre-wrap;user-select:all;-webkit-user-select:all}
+.alert{display:flex;gap:12px;padding:10px 16px;border-radius:14px;background:color-mix(in srgb,var(--warning) 12%,var(--panel));overflow-wrap:anywhere}.alert svg{color:var(--warning)}
+.sk{height:17px;margin:6px 0 12px;border-radius:12px;background:color-mix(in srgb,var(--text) 11%,transparent);animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}
+.map{width:100%;height:auto;max-height:520px;display:block}.map rect{fill:var(--panel);stroke:var(--line)}.map text{fill:var(--text);font-size:12px;text-anchor:middle;dominant-baseline:central}.map path.e{fill:none;stroke:var(--muted);opacity:.45}.map .n{cursor:default}.map.sel path.e{opacity:.07}.map.sel path.e.on{stroke:var(--green);opacity:1}.map .n:hover rect{stroke:var(--green)}
+@media(prefers-reduced-motion:reduce){.orb,.sk{animation:none}}
+@media(max-width:899px){h1{font-size:26px}.logo{width:auto}.burger{display:grid;border:0}nav{display:none;position:fixed;z-index:8;top:0;left:0;margin:0;height:100vh;border-radius:0}nav.open{display:block}.back{display:block;position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.5)}.jump{width:170px}.hero{font-size:44px}#project{display:none}}
+@media(max-width:520px){.jump{display:none}}
 </style>
 </head>
 <body>
-<header><div class="top">
-  <span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/></svg></span>
-  <span class="brand">AegisOps</span><span class="where" id="where"></span>
-  <button class="btn" id="refresh">Refresh</button><button class="btn" id="mode"></button>
-</div></header>
-<div class="layout"><nav id="nav" aria-label="Pages"></nav><main id="main" aria-live="polite"></main></div>
+<header><div class="top" id="top"></div></header>
+<div class="layout"><nav id="nav" aria-label="Pages"></nav><div class="back" id="back" hidden></div><main id="main"></main></div>
 <script>
 "use strict";
 // Names, paths and commit messages come from the project: they are only ever added as text, never as HTML.
+const ICON = {
+  home: "m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81zM12 3 2 12h3v8h6v-6h2v6h6v-8h3z", next: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  overview: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M5 19V5h6v14zm14 0h-6v-7h6zm0-9h-6V5h6z",
+  software: "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3zM7 9H4V5h3zm10 6h3v4h-3zm0-10h3v4h-3z",
+  impact: "M12 5.99 19.53 19H4.47zM12 2 1 21h22zm1 14h-2v2h2zm0-6h-2v4h2z",
+  changes: "M18 23H4c-1.1 0-2-.9-2-2V7h2v14h14zM14.5 7V5h-2v2h-2v2h2v2h2V9h2V7zm2 6h-6v2h6zM15 1H8c-1.1 0-1.99.9-1.99 2L6 17c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V7zm4 16H8V3h6.17L19 7.83z",
+  security: "M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5zm6 9.09c0 4-2.55 7.7-6 8.83-3.45-1.13-6-4.82-6-8.83v-4.7l6-2.25 6 2.25z",
+  history: "M9 4v1.38c-.83-.33-1.72-.5-2.61-.5-1.79 0-3.58.68-4.95 2.05l3.33 3.33h1.11v1.11c.86.86 1.98 1.31 3.11 1.36V15H6v3c0 1.1.9 2 2 2h10c1.66 0 3-1.34 3-3V4zm-1.11 6.41V8.26H5.61L4.57 7.22a5.07 5.07 0 0 1 1.82-.34c1.34 0 2.59.52 3.54 1.46l1.41 1.41-.2.2c-.51.51-1.19.8-1.92.8-.47 0-.93-.12-1.33-.34M19 17c0 .55-.45 1-1 1s-1-.45-1-1v-2h-6v-2.59c.57-.23 1.1-.57 1.56-1.03l.2-.2L15.59 14H17v-1.41l-6-5.97V6h8z",
+  menu: "M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z", down: "m7 10 5 5 5-5z", arrow: "M6 6v2h8.59L5 17.59 6.41 19 16 9.41V18h2V6z",
+  search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14",
+  bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2m6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5z",
+  dark: "M9.37 5.51c-.18.64-.27 1.31-.27 1.99 0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27C17.45 17.19 14.93 19 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1",
+  light: "M12 9c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5M2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1m18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1M11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1m0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1M5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0z",
+  good: "M16.59 7.58 10 14.17l-3.59-3.58L5 12l5 5 8-8zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8",
+  error: "M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2M12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8",
+  info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8",
+  chart: "M21 8c-1.45 0-2.26 1.44-1.93 2.51l-3.55 3.56c-.3-.09-.74-.09-1.04 0l-2.55-2.55C12.27 10.45 11.46 9 10 9c-1.45 0-2.27 1.44-1.93 2.52l-4.56 4.55C2.44 15.74 1 16.55 1 18c0 1.1.9 2 2 2 1.45 0 2.26-1.44 1.93-2.51l4.55-4.56c.3.09.74.09 1.04 0l2.55 2.55C12.73 16.55 13.54 18 15 18c1.45 0 2.27-1.44 1.93-2.52l3.56-3.55c1.07.33 2.51-.48 2.51-1.93 0-1.1-.9-2-2-2m-6 1 .94-2.07L18 6l-2.06-.93L15 3l-.92 2.07L12 6l2.08.93zM3.5 11 4 9l2-.5L4 8l-.5-2L3 8l-2 .5L3 9z",
+  refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z",
+};
+ICON.warning = ICON.impact;
+const TONE = {good: "good", warning: "warning", serious: "error", critical: "error", neutral: "info"};
 const $ = id => document.getElementById(id);
-function el(tag, props, ...kids) {
-  const n = document.createElement(tag);
+function build(n, props, kids) {
   for (const [k, v] of Object.entries(props || {})) {
-    if (k === "onclick" || k === "oninput") n[k] = v; else if (k === "style") n.style.cssText = v; else if (v != null) n.setAttribute(k, v);
+    if (k.startsWith("on")) n[k] = v; else if (k === "style") n.style.cssText = v; else if (v != null && v !== false) n.setAttribute(k, v);
   }
   n.append(...kids.flat(Infinity).filter(k => k != null && k !== false).map(k => k instanceof Node ? k : String(k)));
   return n;
 }
+const el = (tag, props, ...kids) => build(document.createElement(tag), props, kids);
+const sv = (tag, props, ...kids) => build(document.createElementNS("http://www.w3.org/2000/svg", tag), props, kids);
+const icon = name => sv("svg", {class: "i", viewBox: "0 0 24 24", "aria-hidden": "true"}, sv("path", {d: ICON[name]}));
 async function ask(method, ...args) {
   const r = await window.pywebview.api[method](...args);
   if (r.error) throw new Error(r.error);
@@ -82,129 +153,257 @@ async function ask(method, ...args) {
 }
 const fmt = n => Number(n).toLocaleString("en");
 const many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more || one + "s"}`;
-const card = (size, title, ...kids) => el("section", {class: "card " + size}, title && el("h2", {}, title), kids);
+const last = name => name.split(".").pop();
+const place = s => `${s.file}:${s.line}`;
+
+// ---- building blocks, one for one with components/ui.tsx and charts.tsx
 const grid = (...kids) => el("div", {class: "grid"}, kids);
-const empty = text => el("p", {class: "muted", style: "margin:0"}, text);
-const note = text => el("div", {class: "note"}, text);
-const kpi = (label, value, hint) => card("s3", "", el("div", {class: "muted"}, label), el("div", {class: "num"}, value), hint && el("div", {class: "muted small"}, hint));
-const tag = (text, tone) => el("span", {class: "tag", style: `--c:var(--${tone})`, "data-i": tone === "good" ? "✓" : "!"}, text);
-const row = (...kids) => el("div", {class: "row"}, kids);
-const head = (title, sub) => [el("h1", {}, title), el("p", {class: "sub"}, sub)];
-const cmd = text => el("div", {class: "cmd"}, text);
-function rows(items, make, none, limit = 12) {
-  if (!items.length) return empty(none);
-  const box = el("div", {}, items.slice(0, limit).map(make));
-  if (items.length > limit) box.append(el("button", {class: "btn", style: "margin-top:8px", onclick: e => { e.target.remove(); box.append(...items.slice(limit).map(make)); }}, `Show ${fmt(items.length - limit)} more`));
+const round = (title, name, onclick, cls) => el("button", {class: "round " + (cls || ""), title, "aria-label": title, onclick}, icon(name));
+function panel(size, {eye, title, notch, glow, cls}, ...kids) {
+  return el("div", {class: size}, el("section", {class: "wrap" + (notch ? " notched" : "")},
+    el("div", {class: `card ${glow ? "glow" : ""} ${cls || ""}`}, eye && el("div", {class: "eye"}, eye), title && el("h2", {class: "ttl"}, title), el("div", {class: "body"}, kids)),
+    notch && el("div", {class: "notch"}, notch)));
+}
+const open = (title, page, name = "arrow") => round(title, name, () => go(page));
+const status = (text, tone) => el("span", {class: "chip st", style: `--c:var(--${tone})`}, icon(TONE[tone]), el("span", {}, text));
+const kpi = (size, label, value, hint, tone) => panel(size, {cls: "kpi"}, el("div", {class: "kpih"}, el("span", {}, label), tone && el("span", {class: "disc", style: `--c:var(--${tone})`}, icon(TONE[tone]))), el("div", {class: "kpiv"}, value), el("div", {class: "small muted"}, hint));
+const alertBox = text => el("div", {class: "alert", role: "alert"}, icon("warning"), el("div", {}, text));
+const empty = text => el("p", {class: "muted", style: "font-size:16px;padding:16px 0"}, text);
+const loading = (rows = 3) => el("div", {"aria-label": "Loading"}, Array.from({length: rows}, () => el("div", {class: "sk"})));
+const item = (...kids) => el("div", {class: "item"}, kids);
+const fact = (label, value) => el("div", {}, el("span", {class: "small muted"}, label), el("b", {}, value));
+/** Shows a placeholder, then what `make` builds from the answer, or the problem. */
+function later(promise, make, rows) {
+  const slot = el("div", {style: "height:100%"}, loading(rows));
+  promise.then(d => slot.replaceChildren(...[make(d)].flat(Infinity).filter(Boolean)), e => slot.replaceChildren(alertBox(e.message)));
+  return slot;
+}
+function table(heads, rows, limit = 12) {
+  const body = el("tbody", {}, rows.slice(0, limit));
+  const box = el("div", {class: "scroll"}, el("table", {}, heads && el("thead", {}, el("tr", {}, heads.map(h => el("th", {class: h[0] === ">" ? "r" : null}, h.replace(/^>/, ""))))), body));
+  if (rows.length > limit) box.append(el("button", {class: "btn", style: "margin:12px 0 2px 2px", onclick: e => { e.currentTarget.remove(); body.append(...rows.slice(limit)); }}, `Show ${fmt(rows.length - limit)} more`));
   return box;
 }
-function bars(items, none) {
-  if (!items.length) return empty(none);
-  const top = Math.max(...items.map(i => i.value));
-  return el("div", {}, items.map(i => el("div", {class: "barrow"},
-    el("div", {}, i.open ? el("button", {class: "link grow", onclick: i.open}, i.label) : el("span", {class: "grow"}, i.label), el("span", {class: "muted num2"}, i.text)),
-    el("div", {class: "bar", style: `width:${100 * i.value / top}%`}))));
+const tr = (...cells) => el("tr", {}, cells.map(c => c instanceof Element && c.tagName === "TD" ? c : el("td", {}, c)));
+const td = (cls, ...kids) => el("td", {class: cls}, kids);
+const fn = s => el("button", {class: "link", title: `What could break if ${s.name} changes`, onclick: () => go("impact", s.name)}, s.name);
+const functions = (list, none) => list.length ? table(null, list.map(s => tr([fn(s), el("div", {class: "small muted"}, s.route ? `${s.route} · ${place(s)}` : place(s))])), 8) : empty(none);
+function bars(data) {
+  const max = Math.max(1, ...data.map(d => d.value));
+  return el("div", {class: "bars"}, data.map(d => el("div", {title: `${d.label}: ${fmt(d.value)}`}, el("div", {}, el("span", {class: "l"}, d.label), el("span", {class: "strong"}, fmt(d.value))), el("div", {class: "t"}, el("i", {style: `width:${100 * d.value / max}%`})))));
 }
-const place = s => `${s.file}:${s.line}`;
-const symbol = s => row(el("div", {class: "grow"}, el("button", {class: "link", onclick: () => go("impact", s.name)}, s.name), el("div", {class: "muted small"}, s.route ? `${s.route} · ${place(s)}` : place(s))));
+function ring(value, text, label, size = 132, tone = "green") {
+  const w = Math.max(8, Math.round(size / 11)), r = (size - w) / 2, c = 2 * Math.PI * r, ink = `var(--${tone})`;
+  const circle = (stroke, more) => sv("circle", {cx: size / 2, cy: size / 2, r, "stroke-width": w, fill: "none", style: `stroke:${stroke};${more || ""}`});
+  const arc = circle(ink, `filter:drop-shadow(0 0 6px color-mix(in srgb,${ink} 40%,transparent))`);
+  arc.setAttribute("stroke-linecap", "round"); arc.setAttribute("stroke-dasharray", `${c * Math.min(1, value || 0)} ${c}`);
+  return el("div", {class: "ring", role: "img", "aria-label": `${label} ${text}`, style: `width:${size}px;height:${size}px`}, sv("svg", {width: size, height: size, style: "transform:rotate(-90deg)"}, circle("var(--track)"), value != null && arc), el("b", {style: `font-size:${size / 5}px`}, text));
+}
+function pills(data) {
+  const max = Math.max(1, ...data.map(d => d.value));
+  return el("div", {class: "pills"}, data.map((d, i) => el("div", {class: i === data.length - 1 ? "on" : "", title: d.note}, el("i", {style: `height:${Math.max(12, 100 * d.value / max)}%`}), d.label)));
+}
+function spark(data, height) {
+  const W = 600, max = Math.max(1, ...data.map(d => d.value)), x = i => i * W / Math.max(1, data.length - 1), y = v => height - 3 - v / max * (height - 10);
+  let line = `M0,${y(data[0].value)}`;
+  for (let i = 1; i < data.length; i++) { const m = (x(i - 1) + x(i)) / 2; line += ` C${m},${y(data[i - 1].value)} ${m},${y(data[i].value)} ${x(i)},${y(data[i].value)}`; }
+  const tip = el("div", {class: "tip", hidden: ""});
+  const svg = sv("svg", {viewBox: `0 0 ${W} ${height}`, height, preserveAspectRatio: "none", role: "img", "aria-label": data.map(d => d.note).join(", ")},
+    sv("defs", {}, sv("linearGradient", {id: "fade", x1: 0, y1: 0, x2: 0, y2: 1}, sv("stop", {offset: "0%", style: "stop-color:var(--green);stop-opacity:.35"}), sv("stop", {offset: "100%", style: "stop-color:var(--green);stop-opacity:0"}))),
+    sv("path", {d: `${line} L${W},${height} L0,${height}Z`, fill: "url(#fade)"}), sv("path", {d: line, fill: "none", "stroke-width": 2, "vector-effect": "non-scaling-stroke", style: "stroke:var(--green)"}));
+  return el("div", {class: "spark", onpointerleave: () => { tip.hidden = true; }, onpointermove: e => {
+    const box = svg.getBoundingClientRect(), i = Math.max(0, Math.min(data.length - 1, Math.round((e.clientX - box.left) / box.width * (data.length - 1))));
+    tip.hidden = false; tip.textContent = data[i].note; tip.style.left = `${100 * i / (data.length - 1)}%`; tip.style.top = `${y(data[i].value) - 8}px`;
+  }}, svg, tip);
+}
+function orb() {
+  const stop = (offset, color, o) => sv("stop", {offset, style: `stop-color:${color};stop-opacity:${o}`});
+  return el("div", {class: "orb", "aria-hidden": "true"}, sv("svg", {viewBox: "0 0 200 200", width: "100%", height: "100%"},
+    sv("defs", {}, sv("radialGradient", {id: "core"}, stop("0%", "var(--green)", .55), stop("70%", "var(--green)", .05), stop("100%", "var(--green)", 0)),
+      sv("linearGradient", {id: "wire", x1: 0, y1: 0, x2: 1, y2: 1}, stop("0%", "#d9ffe9", 1), stop("55%", "var(--green)", 1), stop("100%", "var(--green)", .1))),
+    sv("circle", {cx: 100, cy: 100, r: 70, fill: "url(#core)"}),
+    Array.from({length: 14}, (_, i) => sv("ellipse", {cx: 100, cy: 100, rx: 72 - i * 1.6, ry: 26 + i * 2.4, fill: "none", stroke: "url(#wire)", "stroke-width": .9, "stroke-opacity": .25 + i * .045, transform: `rotate(${i * 12.8} 100 100)`}))));
+}
+/** Packages as pills, least used on the left; pointing at one shows only its own links. */
+function packageMap(d) {
+  if (!d.packages.length) return empty("No Python, JavaScript or TypeScript modules were found.");
+  const used = new Map(); d.links.forEach(l => used.set(l.to, (used.get(l.to) || 0) + 1));
+  const list = [...d.packages].sort((a, b) => (used.get(a.name) || 0) - (used.get(b.name) || 0) || a.name.localeCompare(b.name));
+  const per = Math.ceil(list.length / 4), at = new Map(list.map((p, i) => [p.name, {x: 20 + Math.floor(i / per) * 270, y: 20 + i % per * 62}]));
+  const twice = new Set(list.map(p => last(p.name)).filter((n, i, all) => all.indexOf(n) !== i));
+  const label = n => { const t = twice.has(last(n)) ? n.split(".").slice(-2).join("/") : last(n); return t.length > 24 ? t.slice(0, 23) + "…" : t; };
+  const edges = d.links.map(l => { const a = at.get(l.from), b = at.get(l.to), x1 = a.x + 190, y1 = a.y + 17, x2 = b.x - 4, y2 = b.y + 17, k = x2 > x1 ? Math.max(40, (x2 - x1) / 2) : 70;
+    return [l, sv("path", {class: "e", d: `M${x1},${y1} C${x1 + k},${y1} ${x2 - k},${y2} ${x2},${y2}`, "stroke-width": Math.min(1 + l.imports / 3, 3), "marker-end": "url(#tip)"}, sv("title", {}, `${l.from} uses ${l.to}: ${many(l.imports, "import")}`))]; });
+  const svg = sv("svg", {class: "map", viewBox: `-50 0 1140 ${per * 62 + 12}`, role: "img", "aria-label": "How the packages depend on each other"},
+    sv("defs", {}, sv("marker", {id: "tip", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto"}, sv("path", {d: "M0,0L8,4L0,8Z", style: "fill:var(--muted)"}))), edges.map(e => e[1]),
+    list.map(p => { const {x, y} = at.get(p.name); return sv("g", {class: "n", onpointerenter: () => { svg.classList.add("sel"); edges.forEach(([l, n]) => n.classList.toggle("on", l.from === p.name || l.to === p.name)); }, onpointerleave: () => svg.classList.remove("sel")},
+      sv("rect", {x, y, width: 190, height: 34, rx: 17}), sv("text", {x: x + 95, y: y + 17}, `${label(p.name)} (${p.modules})`), sv("title", {}, `${p.name}: ${many(p.modules, "module")}`)); }));
+  return [svg, d.hidden > 0 && el("p", {class: "small muted"}, `${d.hidden} smaller packages are not drawn.`)];
+}
+function page(crumb, title, sub, acts, ...kids) {
+  return [el("div", {class: "crumb"}, icon("home"), icon("next"), el("b", {}, crumb)), el("div", {class: "head"}, el("div", {}, el("h1", {}, title), el("p", {class: "sub"}, sub)), acts && el("div", {class: "acts"}, acts)), kids];
+}
+const commitRows = list => list.map(c => tr(td("mono nw muted", c.short), c.subject, td("nw", `+${fmt(c.added)} −${fmt(c.deleted)}`), td("nw muted", new Date(c.date).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}))));
+const endpoints = list => list.length ? el("div", {class: "scroll", style: "max-height:300px"}, table(null, list.map(e => tr(td("mono", e.route), td("", el("button", {class: "link muted", onclick: () => go("impact", e.name)}, last(e.name))))), 500)) : empty("No endpoints found.");
+const refresh = () => el("button", {class: "btn", onclick: () => { badge(); go(...current); }}, icon("refresh"), "Refresh");
 
+// ---- pages
 const PAGES = {
-  overview: ["Overview", async () => {
-    const d = await ask("overview"), a = d.architecture;
-    const langs = Object.entries(d.languages).filter(([k]) => k !== "other").slice(0, 7);
-    return [...head(d.repository, "What is in this project and which parts the rest depends on."),
-      d.functions ? null : el("p", {}, note("Impact analysis reads Python, JavaScript and TypeScript; this project has none of them.")),
-      grid(kpi("Files", fmt(d.files), d.truncated ? "Limit reached: not every file was read" : "Dependencies and builds left out"), kpi("Functions", fmt(d.functions), `in ${many(a.modules, "module")}`),
-        kpi("Endpoints and pages", fmt(a.endpoints.length)), kpi("Tests", fmt(d.tests), `in ${many(a.test_modules, "test module")}`)),
-      grid(card("s6", "Most used functions", bars(d.most_called.map(f => ({label: f.name, value: f.callers, text: many(f.callers, "caller"), open: () => go("impact", f.name)})), "No calls between functions were found.")),
-        card("s6", "Most used modules", bars(a.most_depended_on.map(m => ({label: m.module, value: m.imported_by, text: many(m.imported_by, "import")})), "No imports between modules were found.")),
-        card("s6", "Languages", bars(langs.map(([k, n]) => ({label: k, value: n, text: many(n, "file")})), "No known file types were found.")),
-        card("s6", "Import cycles", el("p", {class: "muted"}, "Modules that import each other in a circle are harder to change and test."),
-          rows(a.import_cycles, c => row(el("div", {class: "grow"}, [...c, c[0]].join(" → "))), "None found.", 5))),
-      grid(card("", "Endpoints and pages", rows(a.endpoints, symbol, "None found.")))];
-  }],
-  impact: ["Change impact", async name => {
-    const out = el("div", {}), list = el("div", {class: "results"});
+  overview: () => {
+    const o = ask("overview"), act = ask("activity").then(list => list.map(d => { const day = new Date(d.date + "T12:00"); return {value: d.commits, label: day.toLocaleDateString("en", {weekday: "short"}), note: `${day.toLocaleDateString("en", {day: "numeric", month: "short"})}: ${many(d.commits, "commit")}`}; }));
+    const sum = list => list.reduce((a, d) => a + d.value, 0);
+    return page("Dashboard", $("project").textContent || "This project", "What is in this project, what changed, and what needs attention", [branch && el("span", {class: "chip"}, el("i", {class: "live"}), el("span", {}, `Branch ${branch}`)), refresh()],
+      grid(
+        panel("s6", {glow: true, eye: "Commits per day · last 30 days", title: "Project activity", notch: [open("Software map", "software", "chart"), open("History", "history")]},
+          el("div", {style: "position:relative;min-height:190px"}, orb(),
+            el("div", {class: "flex", style: "align-items:flex-end;flex-wrap:wrap;gap:12px 32px;position:relative"}, later(act, a => el("div", {class: "big hero"}, fmt(sum(a)), el("small", {}, "commits")), 1),
+              later(o, d => el("div", {class: "facts"}, fact("Functions", fmt(d.functions)), fact("Tests", fmt(d.tests))), 1)),
+            el("div", {class: "herospark"}, later(act, a => spark(a, 84), 2)))),
+        panel("s3", {eye: "Files by language", title: "Repository", notch: open("Software map", "software")}, later(o, d => [el("div", {class: "big"}, fmt(d.files), el("small", {}, "files")),
+          el("div", {style: "margin-top:16px"}, bars(Object.entries(d.languages).filter(([k]) => k !== "other").slice(0, 3).map(([label, value]) => ({label, value}))))])),
+        panel("s3", {eye: "Last 7 days", title: "Commits", notch: open("History", "history")}, later(act, a => [el("div", {class: "big"}, fmt(sum(a.slice(-7)))), el("p", {class: "muted", style: "margin-top:6px"}, `${fmt(sum(a))} in the last 30 days`), pills(a.slice(-7))]))),
+      grid(
+        panel("s4", {eye: "Since the last commit", title: "My changes", notch: [open("Tests for my changes", "changes", "bell"), open("My changes", "changes")]}, later(ask("changes"), d => {
+          const n = d.changed_files.length, un = d.untested_changes.length, parts = [["Covered by a test", n - un - d.other_files, 1], ["Without a test", un, .55], ["Other files", d.other_files, .28]];
+          return [el("div", {class: "flex", style: "gap:12px;align-items:baseline"}, el("span", {class: "big fifty"}, fmt(n)), el("span", {class: "muted", style: "font-size:16px"}, n === 1 ? "file changed" : "files changed")),
+            el("div", {class: "stage"}, n ? parts.filter(p => p[1]).map(p => el("i", {style: `flex:${p[1]};opacity:${p[2]}`})) : el("i", {style: "flex:1;opacity:.12"})),
+            el("div", {class: "legend"}, parts.map(p => el("span", {}, el("i", {style: `opacity:${p[2]}`}), p[0], el("b", {}, fmt(p[1])))))];
+        })),
+        panel("s4", {eye: "Read from the code, tests were not run", title: "Functions a test reaches", notch: open("My changes", "changes", "chart")}, later(o, ({tested: t}) => el("div", {class: "flex"}, ring(t.functions ? t.reached / t.functions : null, t.functions ? `${Math.round(100 * t.reached / t.functions)}%` : "—", "Functions a test reaches"),
+          el("div", {}, el("div", {style: "font-size:28px;font-weight:650;line-height:1.1"}, fmt(t.reached), el("span", {class: "muted", style: "font-size:16px;font-weight:400"}, ` of ${fmt(t.functions)}`)), el("p", {class: "muted"}, "functions"), el("p", {class: "small muted", style: "margin-top:8px"}, "Tests that go through a web address are not counted."))))),
+        panel("s4", {eye: "Passwords or keys in the code", title: "Possible secrets", notch: open("Security", "security")}, later(ask("secrets"), d => [el("div", {class: "big fifty"}, fmt(d.count)), el("div", {style: "margin-top:20px"}, status(d.count ? "check these places" : "none found", d.count ? "critical" : "good")), el("p", {class: "small muted", style: "margin-top:12px"}, "Files such as .env are never opened, so they are not part of this check.")]))),
+      grid(
+        panel("s8", {eye: "Change these with care", title: "Most used functions", notch: open("Change impact", "impact")}, later(o, d => d.most_called.length ? table(["Function", "File", ">Callers"], d.most_called.slice(0, 8).map(f => tr(fn(f), td("muted", f.file), td("r strong", fmt(f.callers))))) : empty("No calls between functions were found."), 6)),
+        panel("s4", {eye: "Times another module imports it", title: "Most used modules", notch: open("Software map", "software")}, later(o, d => d.architecture.most_depended_on.length ? bars(d.architecture.most_depended_on.slice(0, 8).map(m => ({label: m.module.split(".").slice(-2).join("."), value: m.imported_by}))) : empty("No imports between modules were found."), 6)),
+        panel("s12", {eye: "Newest first", title: "Recent commits", notch: open("History", "history")}, later(ask("commits"), d => d.length ? table(null, commitRows(d.slice(0, 6))) : empty("No commits yet."))))); },
+  software: () => {
+    const o = ask("overview");
+    return page("Software map", "Software map", "Structure, architecture, endpoints and dependencies", refresh(),
+      grid(panel("s8", {eye: "An arrow means “uses”; point at a package to see its own links", title: "How the packages depend on each other"}, later(ask("packages"), packageMap, 8)),
+        panel("s4", {eye: "Size and languages", title: "Repository"}, later(o, d => [el("div", {class: "big"}, fmt(d.files), el("small", {}, "files")), el("p", {class: "muted", style: "margin-top:4px"}, `${many(d.architecture.modules, "module")} · ${many(d.architecture.test_modules, "test module")} · ${many(d.architecture.import_cycles.length, "import cycle")}`),
+          el("div", {style: "padding:16px 0"}, bars(Object.entries(d.languages).filter(([k]) => k !== "other").slice(0, 6).map(([label, value]) => ({label, value})))), d.key_files.length > 0 && el("p", {class: "small muted"}, `Key files: ${d.key_files.join(", ")}`)], 6))),
+      grid(panel("s6", {eye: "Addresses other programs can call, and pages", title: "Endpoints and pages"}, later(o, d => endpoints(d.architecture.endpoints))),
+        panel("s6", {eye: "Modules that import each other in a circle are harder to change", title: "Import cycles"}, later(o, d => d.architecture.import_cycles.length ? table(null, d.architecture.import_cycles.map(c => tr([...c, c[0]].join(" → "))), 5) : empty("None found.")))),
+      grid(panel("s12", {eye: "Outside packages it needs", title: "Dependencies"}, later(ask("dependencies"), d => d.length ? table(["Package", "Ecosystem", "Declared", "File"], d.map(x => tr(x.name, x.ecosystem, x.spec, td("muted", x.file)))) : empty("None declared in pyproject.toml, requirements.txt or package.json."))))); },
+  impact: name => {
+    const out = el("div", {}), list = el("div", {class: "scroll", style: "max-height:320px"});
     let turn = 0;
-    const input = el("input", {type: "search", placeholder: "Function, class or component name", "aria-label": "Function, class or component name", oninput: () => {
-      const mine = ++turn;
+    const show = async symbol => { list.replaceChildren(); run.disabled = true; out.replaceChildren(grid(panel("s12", {}, loading(4)))); try { out.replaceChildren(...impact(await ask("impact", symbol)).flat(Infinity)); } catch (e) { out.replaceChildren(alertBox(e.message)); } run.disabled = !input.value.trim(); };
+    const run = el("button", {class: "btn main", disabled: name ? null : "", onclick: () => { turn++; show(input.value.trim()); }}, "Analyse impact");
+    const input = el("input", {placeholder: "Function, method, class or component", "aria-label": "Function, method, class or component", onkeydown: e => { if (e.key === "Enter" && input.value.trim()) run.click(); }, oninput: () => {
+      const mine = ++turn; run.disabled = !input.value.trim();
       setTimeout(async () => {
         if (mine !== turn) return;
         if (!input.value.trim()) return list.replaceChildren();
-        try {
-          const found = await ask("symbols", input.value);
-          if (mine === turn) list.replaceChildren(rows(found, symbol, "Nothing with that name.", 40));
-        } catch (e) { if (mine === turn) list.replaceChildren(note(e.message)); }
-      }, 180);
-    }});
-    if (name) out.append(...impact(await ask("impact", name)));
-    else setTimeout(() => input.focus());
-    return [...head("Change impact", "Choose something you want to change, and see what could break."), grid(card("", "", input, list)), out];
-  }],
-  changes: ["My changes", async () => {
-    const d = await ask("changes");
-    return [...head("My changes", "Files changed since the last commit, and the tests to run for them."),
-      d.changed_files.length ? null : grid(card("", "", empty("Nothing has changed since the last commit."))),
-      d.changed_files.length ? grid(
-        card("", "Run these tests", d.commands.length ? d.commands.map(cmd) : empty("No test covers the changed files.")),
-        card("s6", `Changed files (${d.changed_files.length})`, rows(d.changed_files, f => row(el("div", {class: "grow"}, f)), "")),
-        card("s6", "Changed code without a test", rows(d.untested_changes, f => row(el("div", {class: "grow"}, f)), "None.")),
-        d.tests.length > 0 && card("", "Why these tests", rows(d.tests, t => row(el("div", {class: "grow"}, el("div", {class: "name"}, t.file), el("div", {class: "muted small"}, t.why.slice(0, 4).join(", ") + (t.why.length > 4 ? ` and ${t.why.length - 4} more` : "")))), "No tests found."))) : null];
-  }],
-  security: ["Security", async () => {
-    const [s, deps] = await Promise.all([ask("secrets"), ask("dependencies")]);
-    const out = el("div", {style: "margin-top:14px"});
+        let found; try { found = functions(await ask("symbols", input.value), "Nothing with that name."); } catch (e) { found = alertBox(e.message); }
+        if (mine === turn) list.replaceChildren(el("div", {style: "height:12px"}), found);
+      }, 180); }});
+    if (name) { input.value = name; show(name); } else setTimeout(() => input.focus());
+    return page("Change impact", "Change impact", "Choose something you want to change, and see what could break", null,
+      grid(panel("s12", {glow: true, eye: "Impact check", title: "What could break if I change…"}, el("div", {style: "display:flex;gap:8px;flex-wrap:wrap"}, el("div", {class: "field", style: "flex:1 1 260px"}, input), run), list)), out);
+  },
+  changes: () => {
+    const slot = later(ask("changes"), d => {
+      const n = d.changed_files.length, un = d.untested_changes.length;
+      const file = f => item(f);
+      return [grid(kpi("s4", "Changed files", fmt(n), "new files included"), kpi("s4", "Tests to run", fmt(d.tests.length), "test files that use the changed code", d.tests.length || !n ? "good" : "neutral"), kpi("s4", "Changed code without a test", fmt(un), "files no test calls or imports", un ? "warning" : "good")),
+        !n ? grid(panel("s12", {eye: "Since the last commit", title: "Changed files"}, empty("Nothing has changed since the last commit."))) : [
+        grid(panel("s12", {glow: true, eye: "Copy into your terminal", title: "Run these tests"}, d.commands.length ? d.commands.map(c => el("div", {class: "item cmd"}, c)) : empty("No test covers the changed files."))),
+        grid(panel("s6", {eye: "Since the last commit", title: "Changed files"}, more(d.changed_files, file)), panel("s6", {eye: "Add a test for these first", title: "Changed code without a test"}, un ? more(d.untested_changes, file) : empty("None."))),
+        d.tests.length > 0 && grid(panel("s12", {eye: "What each test uses", title: "Why these tests"}, table(["Test file", "Reason"], d.tests.map(t => tr(t.file, td("muted", t.why.slice(0, 4).join(", ") + (t.why.length > 4 ? ` and ${t.why.length - 4} more` : "")))))))]];
+    }, 6);
+    return page("My changes", "My changes", "Files changed since the last commit, and the tests to run for them", refresh(), slot);
+  },
+  security: () => {
+    const secrets = ask("secrets"), code = ask("semgrep"), deps = ask("dependencies");
+    const osv = el("div", {}), tiles = el("div", {class: "grid"});
+    const got = {};
+    function draw() {
+      const bad = got.vulns?.vulnerable.length, s = got.secrets?.count, c = got.code?.count, errors = got.code?.findings.filter(f => f.severity === "error").length;
+      const score = Math.min(100, (bad || 0) * 25 + (s || 0) * 30 + (errors || 0) * 10), busy = !("secrets" in got && "code" in got), tone = score >= 50 ? "critical" : score ? "warning" : "good";
+      const missing = [got.code === null && "code patterns", !got.vulns && "packages"].filter(Boolean);
+      tiles.replaceChildren(
+        panel("s3", {glow: true, eye: "0 is clean, 100 is worst", title: "Risk score"}, el("div", {class: "flex", style: "gap:16px;flex-wrap:wrap"}, ring(busy ? null : score / 100, busy ? "—" : String(score), "Risk score", 112, busy ? "neutral" : tone), el("div", {}, status(busy ? "checking" : score >= 50 ? "needs work" : score ? "some findings" : missing.length ? "nothing so far" : "clean", busy || (!score && missing.length) ? "neutral" : tone), !busy && missing.length > 0 && el("p", {class: "small muted", style: "margin-top:6px"}, `Not checked: ${missing.join(", ")}`)))),
+        kpi("s3", "Vulnerable packages", bad ?? "—", got.vulns ? `${many(got.vulns.checked, "exact version")} checked` : "not checked yet", got.vulns && (bad ? "serious" : got.vulns.checked ? "good" : "neutral")),
+        kpi("s3", "Code findings", c ?? "—", got.code === null ? "Semgrep could not run" : "risky patterns, found by Semgrep", got.code && (c ? "warning" : "good")),
+        kpi("s3", "Possible secrets", s ?? "—", "passwords or keys in code", got.secrets && (s ? "critical" : "good")));
+    }
+    draw();
+    for (const [k, p] of [["secrets", secrets], ["code", code]]) p.then(d => { got[k] = d; }, () => { got[k] = null; }).then(draw);
     const check = el("button", {class: "btn main", onclick: async () => {
       check.disabled = true; check.textContent = "Checking…";
-      try {
-        const v = await ask("vulnerabilities");
-        out.replaceChildren(v.checked ? tag(v.vulnerable.length ? `${many(v.vulnerable.length, "package")} with known problems, ${v.checked} checked` : `No known problems in ${many(v.checked, "package")}`, v.vulnerable.length ? "serious" : "good") : empty(v.note),
-          v.vulnerable.length ? el("div", {style: "margin-top:14px"}, rows(v.vulnerable, p => row(el("div", {class: "grow"}, el("div", {class: "name"}, `${p.name} ${p.version}`), el("div", {class: "muted small"}, `${p.file} · ${p.advisories.join(", ")}`))), "")) : "");
-      } catch (e) { out.replaceChildren(note(e.message)); }
+      try { const v = got.vulns = await ask("vulnerabilities"); draw(); osv.replaceChildren(...(v.vulnerable.length ? v.vulnerable.map(p => item(el("b", {}, `${p.name} ${p.version}`), el("span", {class: "muted"}, ` (${p.file})`), el("div", {class: "muted"}, p.advisories.slice(0, 8).join(", ") + (p.advisories.length > 8 ? ` +${p.advisories.length - 8} more` : "")))) : [empty(v.note || "No known problems in these versions.")])); }
+      catch (e) { osv.replaceChildren(alertBox(e.message)); }
       check.disabled = false; check.textContent = "Check again";
     }}, "Check packages");
-    return [...head("Security", "Passwords and keys left in the code, and packages with known problems."),
-      grid(card("", "Possible secrets in the code", el("p", {}, tag(s.count ? `${many(s.count, "place")} to check` : "None found", s.count ? "serious" : "good")),
-        rows(s.findings, f => row(el("div", {class: "grow"}, el("div", {class: "name"}, f.type), el("div", {class: "muted small"}, place(f))), el("code", {class: "muted"}, f.preview)), "Files such as .env are never opened, so they are not part of this check.")),
-      card("", "Packages", el("p", {class: "muted"}, `${many(deps.declared, "package")} declared, ${fmt(deps.pinned)} with an exact version. Only those can be checked.` + (deps.pinned ? " The check sends their names and versions to the public OSV database." : "")), deps.pinned > 0 && check, out))];
-  }],
-  history: ["History", async () => {
-    const list = await ask("commits");
-    return [...head("History", "The latest commits."), grid(card("", "", rows(list, c => row(el("div", {class: "grow"}, el("div", {class: "name"}, c.subject), el("div", {class: "muted small"}, `${c.author} · ${new Date(c.date).toLocaleString()} · ${c.short}`)), el("span", {class: "muted num2"}, `${many(c.files, "file")}  +${fmt(c.added)} −${fmt(c.deleted)}`)), "No commits yet.", 20)))];
-  }],
+    return page("Security", "Security", "Secrets are never shown: only their type, place and a masked preview", refresh(), tiles,
+      grid(panel("s6", {eye: "Checked against the public OSV list", title: "Vulnerable packages"}, later(deps, d => { const n = d.filter(x => x.version).length; return [el("p", {class: "muted", style: "margin-bottom:16px"}, `${many(d.length, "package")} declared, ${fmt(n)} with an exact version. Only those can be checked.` + (n ? " The check sends their names and versions to the public OSV database." : "")), n > 0 && check, el("div", {style: "height:12px"}), osv]; })),
+        panel("s6", {eye: "Masked, never shown in full", title: "Possible secrets in code"}, later(secrets, d => d.findings.length ? more(d.findings, f => item(el("b", {}, f.type), ` in ${place(f)} `, el("code", {class: "muted"}, f.preview)), 6) : empty("None found.")))),
+      grid(panel("s12", {eye: "Semgrep, with the rules that come with AegisOps", title: "Risky code patterns"}, later(code, d => d.findings.length ? table(["Severity", "Rule", "Where", "Message"], d.findings.map(f => tr(status(f.severity, {error: "critical", warning: "serious"}[f.severity] || "neutral"), f.rule, place(f), f.message))) : empty("No findings."), 4))));
+  },
+  history: () => page("History", "History", "The latest commits in this project", refresh(), grid(panel("s12", {eye: "Newest first", title: "Commits"}, later(ask("commits"), d => d.length ? table(["Commit", "Subject", "Author", ">Files", "Lines", "When"], d.map(c => tr(td("mono nw muted", c.short), c.subject, td("nw", c.author), td("r", fmt(c.files)), td("nw", `+${fmt(c.added)} −${fmt(c.deleted)}`), td("nw muted", new Date(c.date).toLocaleString([], {dateStyle: "medium", timeStyle: "short"})))), 20) : empty("No commits yet."), 8)))),
 };
+function more(list, make, limit = 10) {
+  const box = el("div", {}, list.slice(0, limit).map(make));
+  if (list.length > limit) box.append(el("button", {class: "btn", onclick: e => { e.currentTarget.remove(); box.append(...list.slice(limit).map(make)); }}, `Show ${fmt(list.length - limit)} more`));
+  return box;
+}
 function impact(d) {
-  if (d.ambiguous) return [grid(card("", "More than one has this name. Choose one:", rows(d.candidates, symbol, "")))];
+  if (d.ambiguous) return [grid(panel("s12", {eye: "Choose one", title: "More than one has this name"}, functions(d.candidates, "")))];
+  const tone = {low: "good", medium: "warning", high: "serious"}[d.risk], steps = d.recommended_validation;
   return [
-    grid(card("", "", el("div", {class: "num", style: "font-size:20px;overflow-wrap:anywhere"}, d.symbol.name), el("p", {class: "muted", style: "margin:2px 0 12px"}, place(d.symbol)),
-      tag(`${d.risk} risk`, {low: "good", medium: "warning", high: "serious"}[d.risk]))),
-    grid(kpi("Direct callers", fmt(d.direct_callers.length)), kpi("Indirect callers", fmt(d.indirect_callers.length)), kpi("Endpoints and pages", fmt(d.affected_endpoints.length)), kpi("Test files", fmt(d.affected_tests.length))),
-    grid(card("", "Before you finish the change", d.recommended_validation.map(v => v.startsWith("Run: ") ? cmd(v.slice(5)) : el("p", {style: "margin:0 0 8px"}, v)), d.security_implications.map(v => el("p", {class: "muted", style: "margin:0 0 8px"}, v))),
-      card("s6", "Direct callers", rows(d.direct_callers, symbol, "Nothing in this project calls it directly.")), card("s6", "Endpoints and pages that reach it", rows(d.affected_endpoints, symbol, "None.")),
-      card("s6", "Indirect callers", rows(d.indirect_callers, symbol, "None.")), card("s6", "Tests that cover it", rows(d.affected_tests, t => row(el("div", {class: "grow"}, t)), "None. Add one before changing it."))),
-    el("p", {class: "muted small"}, d.limits)];
+    grid(panel("s4", {eye: place(d.symbol), title: d.symbol.name}, status(`${d.risk} risk`, tone)),
+      panel("s8", {eye: "Before you finish the change", title: "Validate with"}, steps.map(v => v.startsWith("Run: ") ? el("div", {class: "item cmd"}, v.slice(5)) : item(v)), d.security_implications.map(v => el("p", {class: "muted", style: "margin-top:8px"}, v)))),
+    grid(kpi("s3", "Direct callers", fmt(d.direct_callers.length), "call it themselves"), kpi("s3", "Indirect callers", fmt(d.indirect_callers.length), "reach it through others"), kpi("s3", "Endpoints and pages", fmt(d.affected_endpoints.length), "can reach it"), kpi("s3", "Test files", fmt(d.affected_tests.length), "cover it", d.affected_tests.length ? "good" : "warning")),
+    grid(panel("s6", {eye: "They call it themselves", title: "Direct callers"}, functions(d.direct_callers, "Nothing in this project calls it directly.")), panel("s6", {eye: "What people and programs can reach", title: "Endpoints and pages"}, functions(d.affected_endpoints, "None.")),
+      panel("s6", {eye: "They reach it through others", title: "Indirect callers"}, functions(d.indirect_callers, "None.")), panel("s6", {eye: "Run these after the change", title: "Tests that cover it"}, d.affected_tests.length ? more(d.affected_tests, t => item(t)) : empty("None. Add one before changing it."))),
+    el("p", {class: "small muted"}, d.limits)];
 }
-let current = ["overview"], visit = 0;
-async function go(page, arg) {
-  current = [page, arg];
-  const mine = ++visit, main = $("main");
-  for (const b of $("nav").children) b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
-  main.replaceChildren(el("h1", {}, PAGES[page][0]), el("p", {class: "sub"}, "Reading the project…"));
-  let content;
-  try { content = await PAGES[page][1](arg); }
-  catch (e) { content = [el("h1", {}, PAGES[page][0]), el("p", {}, note(e.message))]; }
-  if (mine === visit) { main.replaceChildren(...content.filter(Boolean)); scrollTo(0, 0); }
+
+// ---- frame
+const NAV = [["Main", [["overview", "Overview"]]], ["Code", [["impact", "Change impact"], ["changes", "My changes"], ["software", "Software map"]]], ["Governance", [["security", "Security"], ["history", "History"]]]];
+let current = ["overview"], branch = "";
+function go(name, arg) {
+  current = [name, arg];
+  for (const b of $("nav").querySelectorAll("button")) b.dataset.page === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  drawer(false);
+  $("main").replaceChildren(...PAGES[name](arg).flat(Infinity).filter(Boolean));
+  scrollTo(0, 0);
 }
-function mode(m) { document.documentElement.dataset.mode = m; $("mode").textContent = m === "dark" ? "Light" : "Dark"; $("mode").setAttribute("aria-label", `Use ${m === "dark" ? "light" : "dark"} colours`); }
+function drawer(show) { $("nav").classList.toggle("open", show); $("back").hidden = !show; }
+function mode(m) { document.documentElement.dataset.mode = m; const b = $("mode"), t = m === "dark" ? "Light mode" : "Dark mode"; b.title = t; b.setAttribute("aria-label", t); b.replaceChildren(icon(m === "dark" ? "light" : "dark")); }
+function jump() {
+  const all = NAV.flatMap(g => g[1]), menu = el("div", {class: "menu", hidden: ""});
+  let pick = 0, hits = all;
+  const draw = () => { const q = input.value.trim().toLowerCase(); hits = all.filter(p => p[1].toLowerCase().includes(q)); pick = Math.max(0, Math.min(pick, hits.length - 1));
+    menu.replaceChildren(...(hits.length ? hits.map((p, i) => el("button", {class: i === pick ? "on" : "", tabindex: -1, onpointerdown: e => { e.preventDefault(); choose(p); }}, p[1])) : [el("p", {class: "muted", style: "padding:8px 12px"}, "No page with that name")])); menu.hidden = false; };
+  const choose = p => { input.value = ""; input.blur(); go(p[0]); };
+  const input = el("input", {placeholder: "Jump to a page…", "aria-label": "Jump to a page", onfocus: draw, oninput: () => { pick = 0; draw(); }, onblur: () => { menu.hidden = true; }, onkeydown: e => {
+    if (e.key === "Enter" && hits[pick]) choose(hits[pick]); else if (e.key === "Escape") input.blur();
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pick += e.key === "ArrowDown" ? 1 : -1; draw(); } }});
+  return el("div", {class: "jump"}, el("label", {class: "field"}, icon("search"), input, icon("down")), menu);
+}
+$("top").append(round("Open navigation", "menu", () => drawer(true), "burger"),
+  el("div", {class: "logo"}, el("span", {class: "mark"}, sv("svg", {viewBox: "0 0 24 24", "aria-hidden": "true"}, sv("path", {d: "M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"}))), "AegisOps"),
+  el("span", {class: "chip", id: "project"}), el("span", {style: "flex:1"}), jump(), el("button", {class: "round", id: "mode", onclick: () => mode(document.documentElement.dataset.mode === "dark" ? "light" : "dark")}),
+  el("button", {class: "round", id: "bell", title: "My changes", "aria-label": "My changes", onclick: () => go("changes")}, icon("bell")));
+$("nav").append(...NAV.map(([title, items]) => el("div", {}, el("h3", {}, title), items.map(([k, label]) => el("button", {"data-page": k, onclick: () => go(k)}, icon(k), label)))));
+$("back").onclick = () => drawer(false);
 mode(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-$("mode").onclick = () => mode(document.documentElement.dataset.mode === "dark" ? "light" : "dark");
-$("refresh").onclick = () => { where(); go(...current); };
-$("nav").append(...Object.entries(PAGES).map(([k, [label]]) => el("button", {"data-page": k, onclick: () => go(k)}, label)));
-async function where() {
-  const o = await ask("overview").catch(() => null), b = await ask("branch").catch(() => "");
-  if (o) $("where").textContent = b ? `${o.path} · branch ${b}` : o.path;
+/** The dot on the bell and the number in the menu: files changed since the last commit. */
+async function badge() {
+  const n = await ask("changes").then(d => d.changed_files.length, () => 0), b = $("nav").querySelector("[data-page=changes]");
+  b.querySelector("b")?.remove(); if (n) b.append(el("b", {}, fmt(n)));
+  $("bell").classList.toggle("dot", n > 0); $("bell").title = n ? `${many(n, "file")} changed since the last commit` : "Nothing changed since the last commit";
 }
 let started = false;
-function start() { if (!started && window.pywebview?.api?.overview) { started = true; go("overview"); where(); } }
+async function start() {
+  if (started || !window.pywebview?.api?.overview) return;
+  started = true;
+  const p = await ask("project").catch(() => ({name: "", path: "", branch: ""}));
+  branch = p.branch; $("project").textContent = p.name; $("project").title = p.path;
+  go("overview"); badge();
+}
 addEventListener("pywebviewready", start);
 start();
 </script>

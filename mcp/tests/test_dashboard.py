@@ -32,12 +32,14 @@ def project(tmp_path):
 def test_every_page_gets_data_the_window_can_carry(project):
     a = api(project)
     answers = [a.overview(), a.symbols("price"), a.impact("shop.price"), a.changes(), a.secrets(), a.dependencies(),
-               a.commits(), a.branch()]  # fmt: skip
+               a.commits(), a.project(), a.packages(), a.activity()]  # fmt: skip
     assert all("error" not in x for x in answers)
     json.dumps(answers)
     assert answers[0]["data"]["most_called"][0] == {"name": "shop.price", "callers": 1, "file": "shop.py"}
     assert answers[2]["data"]["affected_tests"] == ["test_shop.py"]
-    assert answers[7]["data"] == "main"
+    assert answers[7]["data"]["branch"] == "main"
+    assert answers[0]["data"]["tested"] == {"functions": 2, "reached": 2}
+    assert answers[9]["data"][-1]["commits"] == 1 and len(answers[9]["data"]) == 30
 
 
 def test_changes_include_new_and_edited_files(project):
@@ -81,3 +83,15 @@ def test_a_window_that_fails_to_start_is_reported(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "executable", "/bin/echo")
     with pytest.raises(SystemExit, match="could not open"):
         dashboard.launch(tmp_path)
+
+
+def test_package_map_opens_the_largest_folder_first(tmp_path):
+    for name in ("app/web/pages", "app/web/parts", "app/data"):
+        (tmp_path / name).mkdir(parents=True)
+        (tmp_path / name / "one.py").write_text("x = 1\n")
+    (tmp_path / "app/web/pages/two.py").write_text("from app.web.parts import one\nfrom app.data import one as d\n")
+    found = api(tmp_path).packages()["data"]
+    assert {p["name"]: p["modules"] for p in found["packages"]} == {
+        "app.web.pages": 2, "app.web.parts": 1, "app.data": 1}  # fmt: skip
+    assert sorted((x["from"], x["to"]) for x in found["links"]) == [
+        ("app.web.pages", "app.data"), ("app.web.pages", "app.web.parts")]  # fmt: skip

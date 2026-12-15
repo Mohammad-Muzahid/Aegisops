@@ -31,6 +31,22 @@ def discover(index: CodeIndex) -> dict[str, Any]:
     return {"tests": len(tests), "files": dict(sorted(files.items()))}
 
 
+def reached_by_tests(index: CodeIndex, graphs: Graphs) -> dict[str, int]:
+    """How many functions a test calls, directly or through others. Read from the code; no test is run."""
+    seen = {q for q in graphs.calls if index.symbols[q].is_test or index.modules[index.symbols[q].module].is_test}
+    todo = list(seen)
+    while todo:
+        for called in graphs.calls.successors(todo.pop()):
+            if called not in seen:
+                seen.add(called)
+                todo.append(called)
+    functions = [
+        s.qualname for s in index.symbols.values()
+        if s.kind in ("function", "method") and not s.is_test and not index.modules[s.module].is_test
+    ]  # fmt: skip
+    return {"functions": len(functions), "reached": sum(q in seen for q in functions)}
+
+
 def impacted_tests(index: CodeIndex, graphs: Graphs, changed: list[str]) -> dict[str, Any]:
     """Tests that call a function defined in, or import a module from, any changed file."""
     changed_set = {c.strip("/") for c in changed}
