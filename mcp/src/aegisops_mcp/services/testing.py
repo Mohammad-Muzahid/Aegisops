@@ -5,6 +5,7 @@ Running tests executes the repository's code, so `run_tests` is refused unless A
 is true, and it is limited to the allowed roots.
 """
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -17,8 +18,9 @@ from aegisops_mcp.core.config import McpSettings
 from aegisops_mcp.core.errors import ToolError
 from aegisops_mcp.services.graphs import Graphs
 from aegisops_mcp.services.python_index import CodeIndex
+from aegisops_mcp.services.test_commands import plan
 
-_TARGET = re.compile(r"^[\w./-]+(::[\w\[\]-]+)*$")
+_TARGET = re.compile(r"^[\w.@(\[][\w./@()\[\]-]*(::[\w\[\]-]+)*$")  # never starts with "-": that would be an option
 
 
 def discover(index: CodeIndex) -> dict[str, Any]:
@@ -54,7 +56,8 @@ def impacted_tests(index: CodeIndex, graphs: Graphs, changed: list[str]) -> dict
             target = reason.split(" ", 1)[-1]
             if target in index.symbols:
                 covered.add(index.symbols[target].file)
-    untested = sorted(f for f in changed_set - test_files - covered if f.endswith(".py"))
+    code_files = {m.file for m in index.modules.values()}
+    untested = sorted((changed_set - test_files - covered) & code_files)
     return {
         "changed_files": sorted(changed_set),
         "tests": [{"file": f, "why": sorted(why)} for f, why in sorted(hits.items())],
@@ -68,20 +71,40 @@ def run_tests(repo: Path, settings: McpSettings, targets: list[str]) -> dict[str
     for t in targets:
         if not _TARGET.match(t) or ".." in t:
             raise ToolError(f"Invalid test target: {t!r}")
-    command = ["uv", "run", "pytest", "-q", "-x", *targets] if (repo / "uv.lock").exists() else [
-        sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *targets
-    ]  # fmt: skip
+    outcomes = [_run(folder, _python(folder, command), settings) for folder, command in plan(repo, targets)]
+    worst = max(outcomes, key=lambda o: abs(o["exit_code"]), default=None)
+    if worst is None:
+        raise ToolError("Give at least one test file")
+    return {"exit_code": worst["exit_code"], "passed": worst["exit_code"] == 0,
+            "summary": "; ".join(o["summary"] for o in outcomes), "output_tail": "\n".join(o["tail"] for o in outcomes)}  # fmt: skip
+
+
+def _python(folder: Path, command: list[str]) -> list[str]:
+    """pytest from the project's own environment; this server's environment does not have the project's packages."""
+    if command[0] != "pytest":
+        return command
+    rest = ["-q", "-x", "-p", "no:cacheprovider", *command[1:]]
+    if (folder / "uv.lock").exists():
+        return ["uv", "run", "pytest", *rest]
+    own = folder / ".venv" / "bin" / "python"
+    here = sys.executable if importlib.util.find_spec("pytest") else "python3"
+    return [str(own) if own.exists() else here, "-m", "pytest", *rest]
+
+
+def _run(folder: Path, command: list[str], settings: McpSettings) -> dict[str, Any]:
     try:
         done = subprocess.run(  # noqa: S603
             command,
-            cwd=repo,
+            cwd=folder,
             capture_output=True,
             text=True,
             timeout=settings.command_timeout_s * 5,
             check=False,
         )
+    except FileNotFoundError:
+        raise ToolError(f"{command[0]} is not installed on this computer") from None
     except subprocess.TimeoutExpired:
         raise ToolError("The tests took too long and were stopped") from None
-    summary = next((ln for ln in reversed(done.stdout.splitlines()) if re.search(r"passed|failed|error", ln)), "")
-    return {"exit_code": done.returncode, "passed": done.returncode == 0, "summary": summary.strip("= "),
-            "output_tail": done.stdout[-3000:]}  # fmt: skip
+    text = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
+    summary = next((ln for ln in reversed(text.splitlines()) if re.search(r"pass|fail|error", ln)), "")
+    return {"exit_code": done.returncode, "summary": summary.strip("= "), "tail": text[-3000:]}

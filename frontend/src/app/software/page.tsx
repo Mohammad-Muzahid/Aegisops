@@ -6,6 +6,7 @@ import "@xyflow/react/dist/style.css";
 import { Alert, Box, Button, Chip, Grid, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material";
 import { useTool } from "@/hooks/useApi";
 import { tool } from "@/services/api";
+import { HBars } from "@/components/charts";
 import { Empty, Loading, PageHeader, Problem, Section, StatusChip, when } from "@/components/ui";
 
 const REPOS = [
@@ -42,7 +43,7 @@ function DependencyGraph({ repo }: { repo: string }) {
     const nodes: Node[] = names.map((id, i) => ({
       id, position: { x: Math.floor(i / perCol) * 260, y: (i % perCol) * 70 },
       data: { label: `${id.split(".").slice(-1)[0]} (${counts.get(id)})` }, sourcePosition: Position.Right, targetPosition: Position.Left,
-      style: { fontSize: 12, width: 190, background: t.palette.background.paper, color: t.palette.text.primary, border: `1px solid ${t.palette.divider}`, borderRadius: 8 },
+      style: { fontSize: 12, width: 190, background: t.palette.background.paper, color: t.palette.text.primary, border: `1px solid ${t.palette.divider}`, borderRadius: 999, padding: "8px 12px" },
     }));
     const edges: Edge[] = [...weights.entries()].map(([k, w]) => {
       const [a, b] = k.split(">");
@@ -53,7 +54,7 @@ function DependencyGraph({ repo }: { repo: string }) {
   }, [data, t]);
   if (error) return <Problem error={error} />;
   if (isLoading) return <Loading />;
-  return <div style={{ height: 440 }}><ReactFlow nodes={nodes} edges={edges} fitView proOptions={{ hideAttribution: true }}><Background gap={24} color={t.palette.divider} /><Controls showInteractive={false} /></ReactFlow></div>;
+  return <div style={{ height: 440 }}><ReactFlow nodes={nodes} edges={edges} fitView colorMode={t.palette.mode} style={{ background: "transparent" }} zoomOnScroll={false} proOptions={{ hideAttribution: true }}><Background gap={24} color={t.palette.divider} /><Controls showInteractive={false} /></ReactFlow></div>;
 }
 
 export default function Software() {
@@ -77,11 +78,11 @@ export default function Software() {
   return (
     <>
       <PageHeader title="Software intelligence" subtitle="Structure, architecture, dependencies, history and the impact of a change"
-        action={<TextField select size="small" value={repo} onChange={(e) => { setRepo(e.target.value); setImpact(null); }} sx={{ minWidth: 240 }}>
+        action={<TextField select size="small" label="Project" value={repo} onChange={(e) => { setRepo(e.target.value); setImpact(null); }} sx={{ minWidth: 240 }}>
           {REPOS.map((r) => <MenuItem key={r.value} value={r.value}>{r.label}</MenuItem>)}</TextField>} />
       <Grid container spacing={2}>
         <Grid size={12}>
-          <Section title="What could break if I change…">
+          <Section glow eyebrow="Impact check" title="What could break if I change…">
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
               <TextField size="small" label="Function, method or class" placeholder="e.g. classify_severity or IncidentService.transition" value={symbol}
                 onChange={(e) => setSymbol(e.target.value)} onKeyDown={(e) => e.key === "Enter" && symbol && analyse()} sx={{ flex: 1 }} />
@@ -116,37 +117,41 @@ export default function Software() {
             )}
           </Section>
         </Grid>
-        <Grid size={{ xs: 12, lg: 8 }}><Section title="Package dependency graph (arrow = imports; number = module imports)"><DependencyGraph repo={repo} /></Section></Grid>
+        <Grid size={{ xs: 12, lg: 8 }}><Section eyebrow="An arrow means “uses”; the number counts the links" title="How the packages depend on each other"><DependencyGraph repo={repo} /></Section></Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Section title="Repository">
+          <Section eyebrow="Size and languages" title="Repository">
             {structure.error ? <Problem error={structure.error} /> : !structure.data ? <Loading /> : (
               <Stack spacing={0.5}>
-                <Typography>{structure.data.files} files</Typography>
-                {Object.entries(structure.data.languages).slice(0, 6).map(([k, v]) => <Typography key={k} variant="body2">{k}: {v}</Typography>)}
-                <Typography variant="body2" color="text.secondary">Key files: {structure.data.key_files.join(", ")}</Typography>
-                {arch.data && <Typography variant="body2">{arch.data.modules} modules · {arch.data.test_modules} test modules · {arch.data.import_cycles.length} import cycles</Typography>}
+                <Typography sx={{ fontSize: 36, fontWeight: 650, letterSpacing: -1, lineHeight: 1.1 }}>{structure.data.files}<Typography component="span" color="text.secondary" sx={{ ml: 0.75 }}>files</Typography></Typography>
+                {arch.data && <Typography variant="body2" color="text.secondary">{arch.data.modules} modules · {arch.data.test_modules} test modules · {arch.data.import_cycles.length} import cycles</Typography>}
+                <Box sx={{ py: 1.5 }}><HBars data={Object.entries(structure.data.languages).slice(0, 6).map(([label, value]) => ({ label, value }))} /></Box>
+                <Typography variant="caption" color="text.secondary">Key files: {structure.data.key_files.join(", ")}</Typography>
               </Stack>
             )}
           </Section>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Section title="HTTP endpoints">
+          <Section eyebrow="Addresses other programs can call" title="HTTP endpoints">
             {!arch.data ? <Loading /> : !arch.data.endpoints.length ? <Empty text="No endpoints found." /> : (
-              <Box sx={{ maxHeight: 300, overflow: "auto" }}>{arch.data.endpoints.map((e) => <Typography key={e.name} variant="body2"><b>{e.route}</b> — {e.name.split(".").slice(-1)}</Typography>)}</Box>
+              <Box sx={{ maxHeight: 300, overflow: "auto" }}>{arch.data.endpoints.map((e) => (
+                <Stack key={e.name} direction="row" spacing={2} sx={{ py: 0.75, borderBottom: 1, borderColor: "divider" }}>
+                  <Typography variant="body2" sx={{ flex: 1, fontFamily: "ui-monospace, monospace", fontSize: 12.5, overflowWrap: "anywhere" }}>{e.route}</Typography>
+                  <Typography variant="body2" color="text.secondary">{e.name.split(".").slice(-1)}</Typography>
+                </Stack>))}</Box>
             )}
           </Section>
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
-          <Section title="Recent commits">
+          <Section eyebrow="Newest first" title="Recent changes">
             {commits.error ? <Problem error={commits.error} /> : !commits.data ? <Loading /> : (
-              <Table size="small"><TableBody>{commits.data.map((c) => (
-                <TableRow key={c.short}><TableCell>{c.short}</TableCell><TableCell>{c.subject}</TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>+{c.added} −{c.deleted}</TableCell><TableCell>{when(c.date)}</TableCell></TableRow>))}
-              </TableBody></Table>
+              <Box sx={{ overflowX: "auto" }}><Table size="small"><TableBody>{commits.data.map((c) => (
+                <TableRow key={c.short} hover><TableCell sx={{ fontFamily: "monospace", fontSize: 12 }}>{c.short}</TableCell><TableCell>{c.subject}</TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>+{c.added} −{c.deleted}</TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>{when(c.date)}</TableCell></TableRow>))}
+              </TableBody></Table></Box>
             )}
           </Section>
         </Grid>
         <Grid size={12}>
-          <Section title="Dependencies">
+          <Section eyebrow="Outside packages it needs" title="Dependencies">
             {!deps.data ? <Loading /> : (
               <Table size="small"><TableHead><TableRow><TableCell>Package</TableCell><TableCell>Ecosystem</TableCell><TableCell>Declared</TableCell></TableRow></TableHead>
                 <TableBody>{deps.data.map((d) => <TableRow key={d.ecosystem + d.name}><TableCell>{d.name}</TableCell><TableCell>{d.ecosystem}</TableCell><TableCell>{d.spec}</TableCell></TableRow>)}</TableBody></Table>

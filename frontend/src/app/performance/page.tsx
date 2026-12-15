@@ -1,9 +1,9 @@
 "use client";
 // Performance: load-test results (Locust) and live latency of the API, agents and tools.
-import { Box, Grid, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Box, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { useApi, useTool } from "@/hooks/useApi";
-import { TimeChart, type Series } from "@/components/charts";
-import { Empty, Kpi, Loading, PageHeader, Problem, Section, when } from "@/components/ui";
+import { HBars, TimeChart, type Series } from "@/components/charts";
+import { Empty, Loading, PageHeader, Panel, Problem, Section, StatusChip, when } from "@/components/ui";
 
 interface LoadTest { run_at: string; users: number; duration_s: number; endpoints: { name: string; requests: number; rps: number; p50_ms: number; p95_ms: number; p99_ms: number; error_rate: number }[];
   totals: { requests: number; rps: number; p50_ms: number; p95_ms: number; p99_ms: number; error_rate: number }; resources?: Record<string, number | null> }
@@ -12,7 +12,7 @@ interface Range { series: { labels: Record<string, string>; points: [number, num
 function Live({ title, promql, label, unit }: { title: string; promql: string; label: string; unit?: string }) {
   const { data, error, isLoading } = useTool<Range>("metrics_range", { promql, window: "1h", step_s: 60 }, { refreshInterval: 30000 });
   const s: Series[] = (data?.series ?? []).map((x) => ({ name: x.labels[label] ?? label, points: x.points }));
-  return <Section title={title}>{error ? <Problem error={error} /> : isLoading ? <Loading /> : s.length ? <TimeChart data={s} unit={unit} /> : <Empty text="No samples yet." />}</Section>;
+  return <Section eyebrow="Live · last hour" title={title}>{error ? <Problem error={error} /> : isLoading ? <Loading /> : s.length ? <TimeChart data={s} unit={unit} /> : <Empty text="No samples yet." />}</Section>;
 }
 
 export default function Performance() {
@@ -20,28 +20,36 @@ export default function Performance() {
   const t = lt.data?.totals;
   return (
     <>
-      <PageHeader title="Performance" subtitle="Load-test results (make load-test) and live latency of AegisOps itself" />
+      <PageHeader title="Performance" subtitle="How fast AegisOps itself is: the latest load test (make load-test) and live measurements" />
       <Problem error={lt.error} />
       {t && (
         <Grid container spacing={2} sx={{ mb: 2 }}>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="Throughput" value={`${t.rps.toFixed(0)}/s`} /></Grid>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="p50" value={`${t.p50_ms} ms`} /></Grid>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="p95" value={`${t.p95_ms} ms`} /></Grid>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="p99" value={`${t.p99_ms} ms`} /></Grid>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="Error rate" value={`${(t.error_rate * 100).toFixed(2)}%`} tone={t.error_rate > 0.01 ? "serious" : "good"} /></Grid>
-          <Grid size={{ xs: 6, md: 2 }}><Kpi label="Requests" value={t.requests.toLocaleString()} hint={`${lt.data!.users} users, ${lt.data!.duration_s}s`} /></Grid>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <Panel glow eyebrow={`Load test: ${lt.data!.users} users for ${lt.data!.duration_s} s`} title="Requests handled per second">
+              <Typography sx={{ fontSize: 56, fontWeight: 650, letterSpacing: -2, lineHeight: 1 }}>{t.rps.toFixed(0)}<Typography component="span" sx={{ fontSize: 18, color: "text.secondary", ml: 0.75 }}>req/s</Typography></Typography>
+              <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
+                <StatusChip label={`${(t.error_rate * 100).toFixed(2)}% errors`} tone={t.error_rate > 0.01 ? "serious" : "good"} />
+                <Typography variant="body2" color="text.secondary">{t.requests.toLocaleString()} requests in total</Typography>
+              </Stack>
+            </Panel>
+          </Grid>
+          <Grid size={{ xs: 12, md: 7 }}>
+            <Panel eyebrow="Same test" title="How long people waited">
+              <HBars data={[{ label: "Half of the requests were faster than", value: t.p50_ms }, { label: "95 of 100 were faster than", value: t.p95_ms }, { label: "99 of 100 were faster than", value: t.p99_ms }]} format={(v) => `${Math.round(v)} ms`} />
+            </Panel>
+          </Grid>
         </Grid>
       )}
       <Grid container spacing={2}>
         <Grid size={12}>
-          <Section title={lt.data ? `Latest load test · ${when(lt.data.run_at)}` : "Latest load test"}>
+          <Section eyebrow={lt.data ? when(lt.data.run_at) : undefined} title="Latest load test, by endpoint">
             {lt.isLoading ? <Loading /> : !lt.data ? <Empty text="No load test yet. Run make load-test." /> : (
               <Box sx={{ overflowX: "auto" }}>
                 <Table size="small">
                   <TableHead><TableRow><TableCell>Endpoint</TableCell><TableCell align="right">Requests</TableCell><TableCell align="right">Req/s</TableCell>
                     <TableCell align="right">p50</TableCell><TableCell align="right">p95</TableCell><TableCell align="right">p99</TableCell><TableCell align="right">Errors</TableCell></TableRow></TableHead>
                   <TableBody>{lt.data.endpoints.map((e) => (
-                    <TableRow key={e.name}><TableCell>{e.name}</TableCell><TableCell align="right">{e.requests}</TableCell><TableCell align="right">{e.rps.toFixed(1)}</TableCell>
+                    <TableRow key={e.name} hover><TableCell sx={{ fontWeight: 500 }}>{e.name}</TableCell><TableCell align="right">{e.requests}</TableCell><TableCell align="right">{e.rps.toFixed(1)}</TableCell>
                       <TableCell align="right">{e.p50_ms} ms</TableCell><TableCell align="right">{e.p95_ms} ms</TableCell><TableCell align="right">{e.p99_ms} ms</TableCell>
                       <TableCell align="right">{(e.error_rate * 100).toFixed(2)}%</TableCell></TableRow>))}
                   </TableBody>

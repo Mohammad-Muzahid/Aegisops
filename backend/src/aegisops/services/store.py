@@ -15,6 +15,8 @@ from aegisops.domain.models import Approval, AuditEntry, Incident, IncidentEvent
 
 
 class Store(Protocol):
+    async def get_setting(self, key: str) -> dict[str, Any] | None: ...
+    async def save_setting(self, key: str, value: dict[str, Any], by: str) -> None: ...
     async def next_incident_id(self) -> str: ...
     async def save_incident(self, incident: Incident) -> None: ...
     async def get_incident(self, incident_id: str) -> Incident | None: ...
@@ -52,6 +54,13 @@ class MemoryStore:
         self._seq = 0
         self._investigations: dict[str, dict[str, Any]] = {}
         self._evaluations: dict[str, dict[str, Any]] = {}
+        self._settings: dict[str, dict[str, Any]] = {}
+
+    async def get_setting(self, key: str) -> dict[str, Any] | None:
+        return dict(self._settings[key]) if key in self._settings else None
+
+    async def save_setting(self, key: str, value: dict[str, Any], by: str) -> None:
+        self._settings[key] = dict(value)
 
     async def next_incident_id(self) -> str:
         async with self._lock:

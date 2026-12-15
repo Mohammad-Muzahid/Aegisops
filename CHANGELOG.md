@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.17.0 — MCP server for any project, no sign-in (2026-12-15)
+
+- `aegisops-mcp install` connects Claude Code, Cursor, VS Code or Gemini CLI to a project; `status` and `uninstall` too.
+  Projects get tools that only read and analyse. Remediation actions stay inside AegisOps, behind an approval.
+- Call graph, import graph, architecture, impact and test impact now cover JavaScript, TypeScript and React (imports,
+  path aliases, re-exports, CommonJS, components, callbacks, Express and Next.js routes). Before: Python only.
+- `repo` can be left out; tests run with the project's own runner; a project's `.env` cannot change the server's settings.
+- Fixed: `semgrep_scan` reported "no findings" when Semgrep could not run. It now reports the failure.
+- Sign-in removed: no accounts, passwords or tokens; approving is one click. In its place the API refuses other host
+  names and other websites. Never publish AegisOps on a network without a login in front of it (docs/security.md).
+  The old `users` tables stay in the database, unused.
+
+## 0.16.0 — Protection against planted instructions, sign-in to approve, all pages restyled (2026-12-15)
+
+- Text from outside (incident descriptions, logs, commits) that reads like an instruction to the AI is withheld
+  from the model, the rest is fenced, and the incident shows "Possible prompt injection". When measurements point
+  strongly to one cause, the model can no longer replace it or lower it below the approval level.
+- Measured on Claude Opus 5.5, 11 scenarios, clean and with 3 attacks each (44 calls): the cause was right in 44/44
+  before and after. Attacks that stopped the approval question: 12 of 33 before, 0 of 33 after. Limits: every
+  scenario has strong measurements, and a word filter can miss clever wording. Repeat:
+  `python -m aegisops.evaluation.injection` (uses model allowance).
+- Approving needs a password sign-in, also in developer mode (`AEGISOPS_APPROVAL_NEEDS_SIGN_IN`). Only the exact
+  approved steps run, once each. Evaluation and end-to-end tests no longer approve their own fixes.
+- Unanswered requests are closed after 60 minutes and nothing is changed; before, they stayed listed as waiting.
+- Every page uses the green design. New `GET /investigations` (the AI agents page had no data without it).
+- In containers the Software, Security and Performance pages now have data: read-only source folders, Semgrep, the
+  latest load test, and measurements from the API and worker containers.
+- Fixed: after an approval, the agents' earlier work and tool calls were overwritten instead of added to.
+
 ## 0.14.0 — Phase 14: CI/CD and final documentation (2026-12-01)
 
 - GitHub Actions: `ci` (ruff, mypy, backend tests on PostgreSQL and Redis service containers, MCP tests,

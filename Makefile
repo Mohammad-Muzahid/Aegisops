@@ -26,9 +26,6 @@ migrate: ## apply database migrations (main and test databases)
 migration: ## create a migration: make migration m="what changed"
 	cd backend && uv run alembic revision --autogenerate -m "$(m)"
 
-seed: ## create the user accounts (passwords in data/initial-passwords.txt)
-	set -a && . ./.env && set +a && uv run python scripts/seed_data.py
-
 api-prod: ## run the API with 4 processes (no reload), as a deployment would
 	set -a && . ./.env && set +a && uv run uvicorn aegisops.main:app --app-dir backend/src --host 127.0.0.1 --port 8100 --workers 4 --log-level warning
 
@@ -43,6 +40,9 @@ web-build: ## production build of the dashboard
 
 worker: ## run an investigation worker (Redis queue); use with AEGISOPS_RUN_WORKER_IN_API=false on the API
 	set -a && . ./.env && set +a && uv run aegisops-worker
+
+bridge: ## let AegisOps use the Claude or ChatGPT subscription signed in on this computer
+	uv run python scripts/ai_bridge.py
 
 mcp: ## run the MCP server over stdio
 	uv run aegisops-mcp
@@ -130,4 +130,4 @@ load-test: ## load test the running API: "api" profile then "investigations" pro
 		-t $(DURATION)s --csv tests/performance/results/inv --only-summary InvestigatorUser
 	uv run python tests/performance/summarise.py tests/performance/results/api $(USERS) $(DURATION) tests/performance/results/inv
 
-.PHONY: e2e security docker-build up-app down-app api-prod worker evaluate-llm promptfoo seed web web-build langfuse grafana faults inject clear-faults help setup start stop migrate migration api mcp test lint format typecheck check health evaluate load-test
+.PHONY: bridge e2e security docker-build up-app down-app api-prod worker evaluate-llm promptfoo web web-build langfuse grafana faults inject clear-faults help setup start stop migrate migration api mcp test lint format typecheck check health evaluate load-test

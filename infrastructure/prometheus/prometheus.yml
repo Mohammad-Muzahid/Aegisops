@@ -17,6 +17,11 @@ scrape_configs:
     static_configs:
       - targets: [host.docker.internal:8100]
         labels: { service: aegisops-api }
+      # the containers of the "app" profile; the development server above and these can run side by side
+      - targets: [api:8100]
+        labels: { service: aegisops-api-container }
+      - targets: [worker:9100]
+        labels: { service: aegisops-worker }
   - job_name: otel-collector
     static_configs:
       - targets: [otel-collector:8888]

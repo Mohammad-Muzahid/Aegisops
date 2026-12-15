@@ -180,6 +180,9 @@ def test_full_flow_pauses_for_approval_and_resolves_after_validation(app_client,
     audit = [a["action"] for a in c.get("/api/v1/audit", params={"limit": 200}).json()["items"]]
     assert "tool.call" in audit and "approval.approve" in audit and "investigation.finish" in audit
     assert final["usage"]["calls"] >= 2
+    [row] = c.get("/api/v1/investigations").json()
+    assert (row["incident_id"], row["status"]) == (inc["id"], "finished") and row["outcome"].startswith("resolved")
+    assert {"it_ops", "execute"} <= {a["agent"] for a in row["agent_runs"]}
 
 
 def test_rejection_changes_nothing(app_client, world):

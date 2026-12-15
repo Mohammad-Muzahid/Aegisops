@@ -22,7 +22,7 @@ API = os.environ.get("AEGISOPS_E2E_API")
 SETTLE_S = float(os.environ.get("AEGISOPS_E2E_SETTLE_S", "75"))
 TIMEOUT_S = float(os.environ.get("AEGISOPS_E2E_TIMEOUT_S", "900"))  # a local 14B model needs ~15 s per call
 OPERATOR = {"X-AegisOps-User": "e2e.operator", "X-AegisOps-Roles": "operator"}
-APPROVER = {"X-AegisOps-User": "e2e.approver", "X-AegisOps-Roles": "approver"}
+APPROVER = {"X-AegisOps-User": "e2e.approver", "X-AegisOps-Roles": "approver"}  # this test approves its own fault's fix
 
 pytestmark = pytest.mark.skipif(not API, reason="set AEGISOPS_E2E_API to run against a running stack")
 

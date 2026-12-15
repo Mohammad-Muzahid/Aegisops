@@ -8,6 +8,7 @@ summary (with a template fallback). Every claim in the report keeps its statemen
 from pydantic import BaseModel, Field
 
 from aegisops.agents.base import AgentContext, AgentResult
+from aegisops.agents.untrusted import fence, screen
 from aegisops.domain.enums import IncidentStatus, StatementKind
 from aegisops.llm.base import LLMError, LLMInvalidOutput, LLMRefusal, LLMRequest, LLMUnavailable
 from aegisops.llm.router import Task
@@ -31,7 +32,11 @@ class ReportingAgent:
         elif state.remediation_plan and not executed and state.approval_status in (None, "pending"):
             status, outcome = (
                 IncidentStatus.AWAITING_APPROVAL if state.approval_id else IncidentStatus.INVESTIGATING,
-                "awaiting a decision",
+                "awaiting a decision"
+                if state.approval_id
+                else "not certain enough to ask for a fix; handed over with the analysis"
+                if state.remediation_plan.steps
+                else "no automatic fix for this cause; handed over with the analysis",
             )
         elif state.approval_status == "rejected":
             status, outcome = IncidentStatus.INVESTIGATING, "remediation rejected by a person; handed over"
@@ -107,23 +112,25 @@ class ReportingAgent:
             else f"{state.description}. Root cause not determined. Outcome: {outcome}."
         )
         facts = "\n".join(
-            f"- [{f.kind}] {f.statement}"
+            f"- [{f.kind}] {screen(f.statement)}"
             for f in state.agent_findings
             if f.kind in (StatementKind.FACT, StatementKind.INFERENCE, StatementKind.RECOMMENDATION)
         )[:6000]
+        block, rule = fence(f"Incident: {screen(state.description)}\nStatements:\n{facts}")
         request = LLMRequest(
             system="Write a short incident summary for engineers and managers. Use only the statements given; keep their certainty "
-            "(do not turn an inference into a fact). Plain language, no jargon without explanation.",
+            "(do not turn an inference into a fact). Plain language, no jargon without explanation.\n"
+            f"{rule}",
             messages=[
                 {
                     "role": "user",
                     "content": (
-                        f"Incident: {state.description}\nOutcome: {outcome}\n"
+                        f"Outcome: {outcome}\n"
                         f"Conclusion of the root-cause analysis: {top.cause if top else 'not determined'} "
                         f"(confidence {top.confidence if top else 0:.2f}, {top.kind if top else 'hypothesis'}): "
-                        f"{top.explanation if top else ''}\n"
+                        f"{screen(top.explanation) if top else ''}\n"
                         "Lead with this conclusion. Specialist statements the analysis did not support are context only.\n"
-                        f"Statements:\n{facts}"
+                        f"{block}"
                     ),
                 }
             ],

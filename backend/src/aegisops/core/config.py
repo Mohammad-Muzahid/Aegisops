@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     llm_reasoning: str = "anthropic:claude-opus-5-5"
     ollama_url: str = "http://127.0.0.1:11434"
 
+    # AI subscriptions signed in on this computer, through scripts/ai_bridge.py (make bridge)
+    bridge_url: str = "http://127.0.0.1:8120"
+    bridge_token_file: str = "data/ai-bridge/token"  # noqa: S105  a path, not a secret
+
     # guardrails (Phase 5): limits every investigation respects
     max_iterations: int = Field(default=12, ge=1, le=100)
     max_tool_calls: int = Field(default=60, ge=1, le=1000)
@@ -53,24 +57,17 @@ class Settings(BaseSettings):
     # with Redis: run investigations in this process (simple) or only in `aegisops-worker` processes (scales)
     run_worker_in_api: bool = True
 
-    # security (Phase 12)
-    auth_secret: SecretStr | None = None  # signs access tokens; required in production (openssl rand -hex 32)
-    token_ttl_minutes: int = Field(default=480, ge=5, le=7 * 24 * 60)
-    allow_dev_identity: bool = True  # X-AegisOps-User/Roles headers; always refused in production
+    # No sign-in: the API answers only when it is addressed by one of these names, and refuses other websites.
+    allowed_hosts: list[str] = ["localhost", "127.0.0.1", "::1", "api", "host.docker.internal", "testserver"]
     rate_limit_per_minute: int = Field(default=300, ge=10)
-    login_rate_limit_per_minute: int = Field(default=10, ge=1)
     approval_ttl_minutes: int = Field(default=60, ge=5, le=7 * 24 * 60)
 
     # knowledge and code under investigation (Phase 9)
     runbooks_dir: str = "docs/runbooks"
     embedder: str = "ollama:nomic-embed-text"  # or "hash" (offline, tests)
+    worker_metrics_port: int | None = None  # the worker process serves its measurements here; empty: it does not
+    load_test_file: str | None = None  # result shown on the Performance page; empty: the file in this repository
     app_repo: str | None = "data/sim-repo"  # repository the software and security agents analyse
-
-    def model_post_init(self, _: object) -> None:
-        if self.environment is Environment.PRODUCTION and (
-            self.auth_secret is None or len(self.auth_secret.get_secret_value()) < 32
-        ):
-            raise ValueError("AEGISOPS_AUTH_SECRET (32+ characters) is required in production")
 
 
 @lru_cache

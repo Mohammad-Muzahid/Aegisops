@@ -17,6 +17,7 @@ from aegisops_mcp.core.errors import PathNotAllowedError
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache", ".ruff_cache",
     ".pytest_cache", ".next", "dist", "build", ".tox", ".idea", ".vscode", "coverage", "htmlcov",
+    "vendor", "site-packages", ".turbo", ".vercel", ".cache", ".code-review-graph", ".claude",
 }  # fmt: skip
 # files that may hold secrets: listed by name only, never read by the code tools
 SECRET_FILES = {

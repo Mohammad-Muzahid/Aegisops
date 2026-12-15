@@ -13,7 +13,9 @@ from typing import Any
 import networkx as nx
 
 from aegisops_mcp.core.errors import ToolError
-from aegisops_mcp.services.python_index import CodeIndex, resolve_call
+from aegisops_mcp.services.python_index import CodeIndex, Symbol, resolve_call
+from aegisops_mcp.services.test_commands import commands
+from aegisops_mcp.services.ts_index import resolve_js
 
 SECURITY_WORDS = re.compile(
     r"auth|login|logout|password|passwd|token|session|permission|role|admin|secret|crypt|hash|sign|verify|jwt|oauth",
@@ -33,23 +35,29 @@ def build_graphs(index: CodeIndex) -> Graphs:
     calls: nx.DiGraph[str] = nx.DiGraph()
     unresolved = 0
     for sym in index.symbols.values():
-        if sym.kind in ("function", "method"):
+        if sym.kind in ("function", "method") or sym.calls:  # a JS module's own code calls functions too
             calls.add_node(sym.qualname)
             for raw in sym.calls:
-                target = resolve_call(index, sym, raw)
+                target = _resolve(index, sym, raw)
                 if target and target != sym.qualname and index.symbols[target].kind in ("function", "method", "class"):
                     calls.add_edge(sym.qualname, target)
-                elif not target:
+                elif not target and not raw.startswith("?"):
                     unresolved += 1
     imports: nx.DiGraph[str] = nx.DiGraph()
     known = set(index.modules)
     for mod in index.modules.values():
         imports.add_node(mod.name)
-        for target in mod.imported_modules | {v.rsplit(".", 1)[0] for v in mod.imports.values()}:
+        named = {v.rsplit(".", 1)[0] for v in mod.imports.values()} if mod.language == "python" else set()
+        for target in mod.imported_modules | named:
             dest = target if target in known else next((k for k in known if target.startswith(k + ".")), None)
             if dest and dest != mod.name:
                 imports.add_edge(mod.name, dest)
     return Graphs(calls, imports, unresolved)
+
+
+def _resolve(index: CodeIndex, caller: Symbol, raw: str) -> str | None:
+    js = index.modules[caller.module].language == "javascript"
+    return resolve_js(index, caller, raw) if js else resolve_call(index, caller, raw)
 
 
 def _sym(index: CodeIndex, qual: str) -> dict[str, Any]:
@@ -84,12 +92,13 @@ def impact(index: CodeIndex, graphs: Graphs, symbol: str) -> dict[str, Any]:
     sensitive_callers = sorted(q for q in every if SECURITY_WORDS.search(q) and not index.symbols[q].is_test)
     if sensitive_callers:
         security.append(f"Security-related callers: {', '.join(sensitive_callers[:5])}")
+    with_tests = {s.file for s in index.symbols.values() if s.is_test and s.kind == "function"}  # not helpers
     test_files = sorted(
         f
         for f in {index.symbols[q].file for q in tests} | {index.modules[m].file for m in importing_tests}
-        if f.rsplit("/", 1)[-1].startswith("test_") or f.endswith("_test.py")
+        if f in with_tests or f.rsplit("/", 1)[-1].startswith("test_") or f.endswith("_test.py")
     )
-    validation = [f"Run: pytest {' '.join(test_files)}"] if test_files else [
+    validation = [f"Run: {c}" for c in commands(index.root, test_files)] if test_files else [
         "No test calls or imports this code: add a unit test before changing it"
     ]  # fmt: skip
     if endpoints:

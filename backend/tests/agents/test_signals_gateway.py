@@ -51,7 +51,7 @@ async def test_gateway_enforces_allow_list_budget_and_approval(server):
     async def on_call(rec):
         audit.append(rec)
 
-    async def approved(approval_id, tool):
+    async def approved(approval_id, tool, args):
         return approval_id == "APR-ok"
 
     gw = McpGateway(

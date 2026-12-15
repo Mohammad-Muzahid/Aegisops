@@ -48,3 +48,10 @@ export interface Summary {
   incidents_total: number; incidents_active: number; critical_active: number; approvals_pending: number;
   by_status: Record<string, number>; by_severity: Record<string, number>; recent: Incident[];
 }
+export type AutomationUnit = "seconds" | "minutes" | "hours" | "days";
+export interface Automation {
+  enabled: boolean; every: number; unit: AutomationUnit; last_run_at: string | null; next_run_at: string | null;
+  last_result: { checked: number; opened: string[]; error: string | null; problems: { service: string; what: string; incident_id: string; note: string }[] } | null;
+}
+export interface AiConnection { id: string; name: string; kind: "free" | "subscription" | "key"; models: string[]; ready: boolean; detail: string; can_connect: boolean }
+export interface AiModel { current: { connection: string; model: string }; saved: boolean; connections: AiConnection[] }

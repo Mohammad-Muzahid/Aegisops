@@ -3,7 +3,8 @@
 Responsibilities:
     - Least privilege: each agent may call only the tools on its allow-list.
     - Permission classes: READ_ONLY and ANALYSIS run; MODIFICATION and DESTRUCTIVE run only with an approved
-      approval id (checked by the `approved` callback) and are never retried automatically.
+      approval id. The `approved` callback checks the exact action and arguments a person saw, and lets each
+      approved step run once.
     - Budget: counts calls and stops at the investigation's maximum.
     - Audit: every call (allowed or refused) is reported to `on_call`.
 Tools are served by the AegisOps MCP server (in-process `call_tool`, the same tools Claude Code sees).
@@ -32,7 +33,7 @@ class ToolFailed(Exception):
 
 
 AuditHook = Callable[[dict[str, Any]], Awaitable[None]]
-ApprovalCheck = Callable[[str, str], Awaitable[bool]]  # (approval_id, tool) → approved for this tool?
+ApprovalCheck = Callable[[str, str, dict[str, Any]], Awaitable[bool]]  # (approval_id, tool, args) → may run now?
 
 
 class McpGateway:
@@ -63,7 +64,7 @@ class McpGateway:
             if tool not in self._allow.get(agent, set()):
                 raise ToolDenied(f"{agent} is not allowed to use {tool}")
             changes = permission in (ToolPermission.MODIFICATION, ToolPermission.DESTRUCTIVE)
-            if changes and not (approval_id and self._approved and await self._approved(approval_id, tool)):
+            if changes and not (approval_id and self._approved and await self._approved(approval_id, tool, args)):
                 raise ToolDenied(f"{tool} changes a system and needs an approved approval")
             if self.calls >= self.max_calls:
                 raise ToolDenied(f"Tool budget of {self.max_calls} calls used up")
@@ -114,5 +115,6 @@ ALLOW: dict[str, set[str]] = {
     },
     "security": {"security_events", "secret_scan", "semgrep_scan", "dependency_vulnerabilities", "logs_search"},
     "validate": {"service_health", "service_metrics", "logs_search"},
+    "automation": {"service_health", "service_metrics"},
     "execute": {"restart_service", "rollback_deployment", "scale_service", "update_config", "clear_fault"},
 }  # fmt: skip

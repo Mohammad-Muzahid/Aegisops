@@ -8,6 +8,19 @@ records every step for audit and evaluation.
 > Status: **all 14 phases built.** See [docs/final-report.md](docs/final-report.md) for what works, what was
 > measured and the known limitations.
 
+## Use it in your own projects
+
+AegisOps includes an MCP server that gives Claude Code, Cursor, VS Code or Gemini CLI a read-only view of any Python,
+JavaScript or TypeScript project: what breaks if you change something, which tests to run, secrets, vulnerabilities, Git
+and CI history. In your project's folder:
+
+```bash
+uvx --from "git+https://github.com/Mohammad-Muzahid/Aegisops#subdirectory=mcp" aegisops-mcp install
+```
+
+Details: [mcp/README.md](mcp/README.md). The rest of this page is about the full platform, which investigates incidents
+in a simulated company.
+
 ## How an investigation runs
 
 ```text
@@ -41,7 +54,6 @@ cp .env.example .env   # then fill in the secrets it names
 make setup             # Python packages (uv) and the dashboard (npm)
 make start             # Docker services + migrations, then the API http://127.0.0.1:8100 (leave it running)
 # in a second terminal:
-make seed              # user accounts (passwords in data/initial-passwords.txt)
 make web               # dashboard  http://127.0.0.1:3100
 make inject f=db_connection_exhaustion   # break something in the simulated company, then investigate it
 ```
@@ -57,6 +69,18 @@ Requires Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22+, Docker Desk
 | [docs/development.md](docs/development.md) | commands, test pyramid, where to change things |
 | [docs/deployment.md](docs/deployment.md) · [docs/troubleshooting.md](docs/troubleshooting.md) | running it elsewhere · fixing problems |
 | [docs/agents.md](docs/agents.md) · [docs/mcp.md](docs/mcp.md) · [docs/evaluation.md](docs/evaluation.md) | how the parts work |
+
+## Automatic checks and the AI model
+
+The **Automation & AI** page in the dashboard holds both settings:
+
+- **Automatic investigations**: an on/off switch and an interval from 10 seconds to 30 days. A check compares
+  measurements with fixed limits and uses no AI. Only a fault opens an incident and starts the agents; fixes still
+  wait for approval. Faults found in one check share one incident, and a service is left alone for 30 minutes
+  after its incident ends.
+- **AI model** (optional): rules only, a local Ollama model, a Claude or ChatGPT subscription, or an Anthropic,
+  OpenAI or Gemini API key. Subscriptions need `make bridge` running on the computer where you are signed in to
+  Claude Code or Codex. The bridge listens on 127.0.0.1, needs a token and runs the model without tools.
 
 ## Continuous integration
 

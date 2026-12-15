@@ -14,10 +14,11 @@ Must not contain: agent reasoning (agents/) or HTTP code (api/).
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 from langgraph.types import Command
 
 from aegisops.a2a.messages import MessageBus
@@ -58,7 +59,7 @@ class InvestigationService:
         approvals: ApprovalService,
         audit: AuditService,
         runtime: Runtime,
-        router_factory: Callable[[], ModelRouter],
+        router_factory: Callable[[], Awaitable[ModelRouter]],
         max_concurrent: int = 4,
         queue: JobQueue | None = None,
     ) -> None:
@@ -90,6 +91,15 @@ class InvestigationService:
     async def get(self, incident_id: str) -> dict[str, Any] | None:
         await self._incidents.get(incident_id)
         return await self._store.get_investigation(incident_id)
+
+    async def recent(self, limit: int) -> list[dict[str, Any]]:
+        rows = await self._store.list_investigations(limit)
+        waiting = {a.incident_id for a in await self._store.list_approvals(ApprovalStatus.PENDING, None)}
+        for r in rows:
+            if r["status"] == "awaiting_approval" and r["incident_id"] not in waiting:
+                r["status"] = "expired"  # nobody answered in time; nothing was changed
+        keep = ("incident_id", "status", "usage", "agent_runs", "updated_at")
+        return [{k: r.get(k) for k in keep} | {"outcome": (r.get("report") or {}).get("outcome")} for r in rows]
 
     async def wait_idle(self) -> None:
         """Waits for in-process investigations to finish (tests, shutdown)."""
@@ -141,16 +151,8 @@ class InvestigationService:
                                      {"tool": record["tool"], "ok": record.get("ok"), "permission": str(record.get("permission")),
                                       "error": record.get("error"), "ms": record.get("ms")})  # fmt: skip
 
-        async def approved(approval_id: str, tool: str) -> bool:
-            try:
-                a = await self._approvals.get(approval_id)
-            except Exception:
-                return False
-            return (
-                a.status is ApprovalStatus.APPROVED
-                and a.incident_id == incident_id
-                and tool in a.params.get("tools", [])
-            )
+        async def approved(approval_id: str, tool: str, args: dict[str, Any]) -> bool:
+            return await self._approvals.use_step(approval_id, incident_id, tool, args)
 
         gateway = McpGateway(
             self._rt.mcp_server, self._rt.permissions, ALLOW, self._rt.limits.max_tool_calls, on_call, approved
@@ -160,13 +162,15 @@ class InvestigationService:
 
     async def _run(self, incident_id: str, resume: dict[str, Any] | None) -> None:
         incident = await self._incidents.get(incident_id)
-        router = self._router_factory()
+        router = await self._router_factory()
         ctx = self._context(router, incident_id)
         snapshot = await self._store.get_investigation(incident_id) or {}
         thread = snapshot.get("thread") or incident_id
         config: Any = {"configurable": {"thread_id": thread, "ctx": ctx}}
         progress: dict[str, Any] = dict(snapshot.get("progress") or {})
         ctx.prior_usage = dict(snapshot.get("usage") or {})  # a resumed run adds to the first part
+        ctx.prior_runs = list(snapshot.get("agent_runs") or [])
+        ctx.prior_calls = list(snapshot.get("tool_calls") or [])
         start: Any = Command(resume=resume) if resume else IncidentState(
             incident_id=incident_id, description=f"{incident.title}. {incident.description}",
             severity=incident.severity, affected_services=incident.affected_services)  # fmt: skip
@@ -244,8 +248,11 @@ class InvestigationService:
         metrics.INVESTIGATIONS.labels(str(target)).inc()
         if passed and top is not None and self._rt.memory is not None:
             plan = values.get("remediation_plan")
-            await self._rt.memory.remember(incident.id, f"{incident.title}. {incident.description}", top.cause,
-                                           plan.rationale if plan else "")  # fmt: skip
+            try:
+                await self._rt.memory.remember(incident.id, f"{incident.title}. {incident.description}", top.cause,
+                                               plan.rationale if plan else "")  # fmt: skip
+            except httpx.HTTPError as exc:  # no embedding model: the incident is resolved, just not remembered
+                log.warning("incident not remembered", extra={"error": type(exc).__name__})
 
     async def _save(self, incident_id: str, status: str, progress: dict[str, Any], ctx: AgentContext,
                     router: ModelRouter, config: Any = None, thread: str | None = None) -> None:  # fmt: skip
@@ -269,9 +276,24 @@ class InvestigationService:
             per_agent[call["agent"]]["tool_calls"] = per_agent[call["agent"]].get("tool_calls", 0) + 1
         await self._store.save_investigation(incident_id, {
             "status": status, "progress": progress, "report": state.get("report"), "state": state, "thread": thread,
-            "usage": _add_usage(ctx.prior_usage, router.totals()), "agent_runs": list(per_agent.values()),
-            "tool_calls": [{k: v for k, v in c.items() if k != "args"} | {"args": c.get("args")} for c in getattr(gateway, "history", [])],
+            "usage": _add_usage(ctx.prior_usage, router.totals()), "agent_runs": _add_runs(ctx.prior_runs, per_agent),
+            "tool_calls": ctx.prior_calls + [{k: v for k, v in c.items() if k != "args"} | {"args": c.get("args")} for c in getattr(gateway, "history", [])],
         })  # fmt: skip
+
+
+def _add_runs(before: list[dict[str, Any]], now: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Work per agent over the whole investigation, also when it was paused for approval and resumed."""
+    out = {r["agent"]: dict(r) for r in before}
+    for name, run in now.items():
+        old = out.get(name, {})
+        merged = {**old, **run}
+        for k in ("tokens_in", "tokens_out", "cost_usd", "latency_ms", "tool_calls"):
+            if k in old or k in run:
+                merged[k] = (old.get(k) or 0) + (run.get(k) or 0)
+        if "error" in (old.get("status"), run.get("status")):
+            merged["status"] = "error"
+        out[name] = merged
+    return list(out.values())
 
 
 def _add_usage(before: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:

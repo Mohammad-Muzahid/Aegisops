@@ -96,10 +96,11 @@ def semgrep(repo: Path, settings: McpSettings, config: str = "local") -> dict[st
     except subprocess.TimeoutExpired:
         raise ToolError("Semgrep took too long") from None
     try:
-        data = json.loads(done.stdout or "{}")
-    except json.JSONDecodeError:
-        raise ToolError(done.stderr.strip()[-300:] or "Semgrep failed") from None
-    results = [
+        data = json.loads(done.stdout)
+        results = data["results"]
+    except (ValueError, KeyError):  # never report "no findings" for a scan that did not run
+        raise ToolError(f"Semgrep did not run: {done.stderr.strip()[-300:] or 'no output'}") from None
+    findings = [
         {
             "rule": r["check_id"].rsplit(".", 1)[-1],
             "severity": r["extra"].get("severity", "INFO").lower(),
@@ -107,9 +108,9 @@ def semgrep(repo: Path, settings: McpSettings, config: str = "local") -> dict[st
             "line": r["start"]["line"],
             "message": r["extra"].get("message", "")[:300],
         }
-        for r in data.get("results", [])
+        for r in results
     ]
-    return {"findings": results[: settings.max_results], "count": len(results), "ruleset": config,
+    return {"findings": findings[: settings.max_results], "count": len(findings), "ruleset": config,
             "errors": len(data.get("errors", []))}  # fmt: skip
 
 

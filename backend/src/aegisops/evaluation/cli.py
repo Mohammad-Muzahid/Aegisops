@@ -49,14 +49,16 @@ async def offline(args: argparse.Namespace, scenarios: list[Scenario]) -> list[S
 
 
 async def live(args: argparse.Namespace, scenarios: list[Scenario]) -> list[ScenarioResult]:
-    """Inject each fault into the simulation, investigate through the running API, approve, measure, clear."""
+    """Inject each fault into the simulation, investigate through the running API, wait for approval, measure, clear.
+
+    The evaluation never approves anything itself: approve each fix on the dashboard while this waits."""
     import httpx  # noqa: PLC0415
 
     sys.path.insert(0, str(ROOT / "simulated-environment" / "fault-injection"))
     import inject  # type: ignore[import-not-found]  # noqa: PLC0415
 
     ops = {"X-AegisOps-User": "evaluator", "X-AegisOps-Roles": "operator"}
-    lead = {"X-AegisOps-User": "evaluator.approver", "X-AegisOps-Roles": "approver"}
+    asked: set[str] = set()
     out = []
     async with httpx.AsyncClient(base_url=args.api, timeout=30) as c:
         for s in scenarios:
@@ -80,7 +82,9 @@ async def live(args: argparse.Namespace, scenarios: list[Scenario]) -> list[Scen
                     [apr] = (
                         await c.get(f"/api/v1/approvals?status=pending&incident_id={inc['id']}", headers=ops)
                     ).json()
-                    await c.post(f"/api/v1/approvals/{apr['id']}/approve", json={"note": "evaluation"}, headers=lead)
+                    if apr["id"] not in asked:
+                        asked.add(apr["id"])
+                        print(f"  waiting for you to approve {inc['id']} on the dashboard: {apr['action']}")
                     await asyncio.sleep(3)
                 elif snap["status"] in ("finished", "error"):
                     break

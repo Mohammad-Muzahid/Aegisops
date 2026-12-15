@@ -23,11 +23,12 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from aegisops import __version__
 from aegisops.api import errors, middleware
 from aegisops.api.v1 import router as v1
-from aegisops.core.config import Settings, get_settings
+from aegisops.core.config import Environment, Settings, get_settings
 from aegisops.core.logging import setup_logging
 from aegisops.core.redis import make_redis
 from aegisops.database.session import make_engine, make_sessions
 from aegisops.database.store import PgStore
+from aegisops.llm.providers.subscription import Bridge
 from aegisops.llm.router import ModelRouter, build_router
 from aegisops.memory.long_term import MemoryLongTerm, PgLongTermMemory
 from aegisops.observability import agent_trace, tracing
@@ -36,9 +37,10 @@ from aegisops.orchestration.checkpoints import checkpointer
 from aegisops.orchestration.runtime import Runtime, build_runtime, embedder
 from aegisops.rag.knowledge import MemoryKnowledge, PgKnowledge
 from aegisops.security.rate_limit import RateLimiter
-from aegisops.security.users import MemoryUsers, PgUsers
+from aegisops.services.ai_models import AiModelService
 from aegisops.services.approvals import ApprovalService
 from aegisops.services.audit import AuditService
+from aegisops.services.automation import AutomationService
 from aegisops.services.cache import Cache
 from aegisops.services.dashboard import DashboardService
 from aegisops.services.incidents import IncidentService
@@ -47,22 +49,6 @@ from aegisops.services.store import MemoryStore, Store
 from aegisops.workers.queue import JobQueue
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-
-
-class _MemoryLimiter:
-    """Per-process sign-in limiter used when Redis is not configured (single process only)."""
-
-    def __init__(self, limit: int, window_s: int = 60) -> None:
-        self.limit, self.window_s = limit, window_s
-        self._hits: dict[str, list[float]] = {}
-
-    async def hit(self, key: str) -> tuple[bool, int]:
-        import time  # noqa: PLC0415
-
-        now = time.monotonic()
-        recent = [t for t in self._hits.get(key, []) if now - t < self.window_s] + [now]
-        self._hits[key] = recent
-        return len(recent) <= self.limit, max(0, self.limit - len(recent))
 
 
 def _runtime_factory(
@@ -107,13 +93,19 @@ def create_app(
             queue = JobQueue(redis) if redis is not None else None
             app.state.investigations = InvestigationService(
                 app.state.store, app.state.incidents, app.state.approvals, app.state.audit, runtime,
-                router_factory or (lambda: build_router(settings)), settings.max_concurrent_investigations, queue,
+                app.state.ai_models.router, settings.max_concurrent_investigations, queue,
             )  # fmt: skip
             run_here = queue is not None and (settings.run_worker_in_api or getattr(app.state, "is_worker", False))
-            consumer = asyncio.create_task(app.state.investigations.consume()) if run_here else None
+            app.state.automation = AutomationService(
+                app.state.store, app.state.incidents, app.state.investigations, app.state.audit,
+                runtime.mcp_server, runtime.permissions, redis,
+            )  # fmt: skip
+            background = [asyncio.create_task(app.state.investigations.consume())] if run_here else []
+            if (run_here or queue is None) and settings.environment is not Environment.TEST:
+                background.append(asyncio.create_task(app.state.automation.loop()))
             yield
-            if consumer is not None:
-                consumer.cancel()
+            for task in background:
+                task.cancel()
             await app.state.investigations.wait_idle()
         agent_trace.flush()
         if engine is not None:
@@ -131,16 +123,14 @@ def create_app(
     app.state.audit = AuditService(store)
     app.state.incidents = IncidentService(store, app.state.audit)
     app.state.approvals = ApprovalService(store, app.state.incidents, app.state.audit, settings.approval_ttl_minutes)
-    app.state.users = PgUsers(make_sessions(engine)) if engine is not None else MemoryUsers()
+    app.state.ai_models = AiModelService(
+        store, app.state.audit, router_factory or (lambda: build_router(settings)),
+        Bridge(settings.bridge_url, settings.bridge_token_file), settings.ollama_url,
+    )  # fmt: skip
     app.state.rate_limiter = RateLimiter(redis, settings.rate_limit_per_minute) if redis is not None else None
-    app.state.login_limiter = (
-        RateLimiter(redis, settings.login_rate_limit_per_minute)
-        if redis is not None
-        else _MemoryLimiter(settings.login_rate_limit_per_minute)
-    )
-    app.state.dashboard = DashboardService(store, Cache(redis))
+    app.state.dashboard = DashboardService(store, app.state.approvals, Cache(redis))
 
-    middleware.install(app)
+    middleware.install(app, settings.allowed_hosts)
     tracing.setup(app)
 
     @app.get("/metrics", include_in_schema=False)

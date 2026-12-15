@@ -26,7 +26,7 @@ export default function InvestigationGraph({ graph, progress }: { graph: { nodes
       return {
         id, position: { x: POS[id]?.[0] ?? 0, y: POS[id]?.[1] ?? 0 }, data: { label: `${mark}${LABEL[id] ?? id}` },
         draggable: false, sourcePosition: Position.Right, targetPosition: Position.Left,
-        style: { border: `2px solid ${color}`, borderRadius: 10, background: t.palette.background.paper, color: t.palette.text.primary,
+        style: { border: `1.5px solid ${color}`, borderRadius: 999, padding: "9px 14px", background: t.palette.background.default, color: t.palette.text.primary,
                  fontWeight: 600, fontSize: 13, width: 150, opacity: st ? 1 : 0.55 },
       };
     });
@@ -37,8 +37,8 @@ export default function InvestigationGraph({ graph, progress }: { graph: { nodes
     return { nodes, edges };
   }, [graph, progress, mode, t]);
   return (
-    <div style={{ height: 380 }} aria-label="Investigation graph">
-      <ReactFlow nodes={nodes} edges={edges} fitView proOptions={{ hideAttribution: true }} nodesConnectable={false} zoomOnScroll={false}>
+    <div style={{ height: 280, borderRadius: 16, overflow: "hidden" }} aria-label="Investigation graph">
+      <ReactFlow nodes={nodes} edges={edges} fitView proOptions={{ hideAttribution: true }} nodesConnectable={false} zoomOnScroll={false} colorMode={mode} style={{ background: "transparent" }}>
         <Background gap={24} color={t.palette.divider} />
       </ReactFlow>
     </div>

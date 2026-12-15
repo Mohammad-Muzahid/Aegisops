@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 
 from aegisops.api import deps
+from aegisops.core.config import Settings
 from aegisops.domain.enums import Role
 from aegisops.domain.models import Actor
 
@@ -15,8 +16,11 @@ LATEST = Path(__file__).resolve().parents[5] / "tests" / "performance" / "result
 
 
 @router.get("/load-test")
-async def load_test(_: Annotated[Actor, Depends(deps.require(Role.VIEWER))]) -> dict[str, Any] | None:
-    if not LATEST.is_file():
+async def load_test(
+    _: Annotated[Actor, Depends(deps.require(Role.VIEWER))], cfg: Annotated[Settings, Depends(deps.settings)]
+) -> dict[str, Any] | None:
+    file = Path(cfg.load_test_file) if cfg.load_test_file else LATEST
+    if not file.is_file():
         return None
-    data: dict[str, Any] = json.loads(LATEST.read_text())
+    data: dict[str, Any] = json.loads(file.read_text())
     return data

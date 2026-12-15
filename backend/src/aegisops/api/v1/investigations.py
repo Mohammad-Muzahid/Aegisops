@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from aegisops.api import deps
 from aegisops.domain.enums import Role
@@ -39,6 +39,16 @@ async def get(
     if snapshot is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"No investigation for {incident_id}")
     return snapshot
+
+
+@router.get("/investigations")
+async def recent(
+    svc: Service,
+    _: Annotated[Actor, Depends(deps.require(Role.VIEWER))],
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[dict[str, Any]]:
+    """Newest first: status, outcome, model usage and work per agent (the AI agents page)."""
+    return await svc.recent(limit)
 
 
 @router.get("/investigations/graph")

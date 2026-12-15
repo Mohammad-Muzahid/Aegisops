@@ -11,6 +11,8 @@ import logging
 import os
 import secrets
 
+from prometheus_client import start_http_server
+
 from aegisops.core.config import get_settings
 from aegisops.main import create_app
 
@@ -21,6 +23,8 @@ async def run() -> None:
     settings = get_settings()
     if not settings.redis_url:
         raise SystemExit("A worker needs Redis (AEGISOPS_REDIS_URL): the job queue lives there")
+    if settings.worker_metrics_port:
+        start_http_server(settings.worker_metrics_port)
     app = create_app(settings)
     app.state.is_worker = True
     async with app.router.lifespan_context(app):

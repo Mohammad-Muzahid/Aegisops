@@ -4,17 +4,21 @@ Interpretation guardrails:
     - The model sees only the evidence collected (with ids) and must cite ids for every statement.
     - Cited ids that do not exist are removed; a FACT or OBSERVATION left without evidence is downgraded to
       HYPOTHESIS (it cannot be presented as confirmed).
+    - Text from outside is screened and fenced (agents/untrusted.py): it is data, never an instruction.
     - If the model is unavailable, the deterministic findings are used alone and the gap is recorded.
 """
 
 import json
 import logging
 import secrets
+from collections.abc import Awaitable
 from typing import Any
 
+import httpx
 from pydantic import BaseModel, Field
 
 from aegisops.agents.base import AgentContext
+from aegisops.agents.untrusted import fence, screen
 from aegisops.domain.enums import StatementKind
 from aegisops.llm.base import LLMError, LLMInvalidOutput, LLMRefusal, LLMRequest, LLMUnavailable
 from aegisops.llm.router import Task
@@ -66,6 +70,15 @@ class Collector:
         return ev
 
 
+async def optional[T](search: Awaitable[list[T]]) -> list[T]:
+    """Past incidents and runbooks are extras: without the embedding model the investigation goes on without them."""
+    try:
+        return await search
+    except httpx.HTTPError as exc:
+        log.warning("knowledge search unavailable", extra={"error": type(exc).__name__})
+        return []
+
+
 def _trim(data: dict[str, Any], limit: int = 6000) -> dict[str, Any]:
     text = json.dumps(data, default=str)
     return data if len(text) <= limit else {"truncated": True, "preview": text[:limit]}
@@ -84,7 +97,7 @@ class _Interpretation(BaseModel):
 
 def evidence_brief(evidence: list[Evidence]) -> str:
     return "\n".join(
-        f"[{e.id}] ({e.source}{'' if e.live else ', retrieved knowledge'}) {e.summary} signals={e.signals}"
+        f"[{e.id}] ({e.source}{'' if e.live else ', retrieved knowledge'}) {screen(e.summary)} signals={e.signals}"
         for e in evidence
     )
 
@@ -95,17 +108,17 @@ async def interpret(
     """LLM interpretation of the collected evidence. Returns (findings, error or None)."""
     if not evidence:
         return [], None
+    block, rule = fence(
+        f"Incident {state.incident_id}: {screen(state.description)}\n"
+        f"Services: {', '.join(state.affected_services) or 'unknown'}\n\n"
+        f"Evidence:\n{evidence_brief(evidence)}"
+    )
     request = LLMRequest(
-        system=f"You are the {role} of an incident response team.\n{STATEMENT_RULES}",
+        system=f"You are the {role} of an incident response team.\n{STATEMENT_RULES}\n{rule}",
         messages=[
             {
                 "role": "user",
-                "content": (
-                    f"Incident {state.incident_id}: {state.description}\n"
-                    f"Services: {', '.join(state.affected_services) or 'unknown'}\n\n"
-                    f"Evidence:\n{evidence_brief(evidence)}\n\n"
-                    "Give at most 5 labelled statements about what this evidence shows."
-                ),
+                "content": f"{block}\n\nGive at most 5 labelled statements about what this evidence shows.",
             }
         ],
         schema=_Interpretation,

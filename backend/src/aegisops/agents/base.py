@@ -26,6 +26,8 @@ class AgentContext:
     limits: Limits
     knowledge: Any = None  # rag retriever (Phase 9)
     memory: Any = None  # long-term incident memory
+    prior_runs: list[dict[str, Any]] = field(default_factory=list)  # work per agent in those earlier parts
+    prior_calls: list[dict[str, Any]] = field(default_factory=list)  # and their tool calls
     prior_usage: dict[str, Any] = field(default_factory=dict)  # usage of earlier parts of a resumed investigation
 
 

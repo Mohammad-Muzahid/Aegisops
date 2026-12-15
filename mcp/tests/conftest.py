@@ -6,6 +6,7 @@ from aegisops_mcp.core.config import McpSettings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SHOP = FIXTURES / "shop"
+STOREFRONT = FIXTURES / "storefront"
 
 
 @pytest.fixture

@@ -61,6 +61,7 @@ class Environment:
         rss = self.prom.scalar(f'process_resident_memory_bytes{{job="sim",{sel}}}')
         trend = self.prom.scalar(f'deriv(process_resident_memory_bytes{{job="sim",{sel}}}[10m])')
         limit = self.s.memory_limit_bytes
+        up = self.prom.scalar(f'up{{job="sim",{sel}}}')
 
         def r(v: float | None, n: int = 3) -> float | None:
             return None if v is None else round(v, n)
@@ -71,7 +72,7 @@ class Environment:
             "cpu": r(self.prom.scalar(f'rate(process_cpu_seconds_total{{job="sim",{sel}}}[{w}])')),
             "memory": r(rss / limit if rss is not None else None), "memory_mb": r(rss / 2**20 if rss else None, 0),
             "memory_trend": r(trend * 60 / limit if trend is not None else None, 4),
-            "up": int(self.prom.scalar(f'up{{job="sim",{sel}}}') or 0),
+            "up": int(up or 0), "measured": up is not None,  # no sample is not the same as down
             "disk_used": r(self.prom.scalar(f"sim_disk_used_ratio{{{sel}}}")),
             "db_pool_in_use": self.prom.scalar(f"sim_db_pool_in_use{{{sel}}}"),
             "db_pool_max": self.prom.scalar(f"sim_db_pool_max{{{sel}}}"),

@@ -9,7 +9,7 @@ import re
 
 from aegisops.a2a.messages import AgentMessage, MessageType
 from aegisops.agents.base import AgentContext, AgentResult
-from aegisops.agents.common import Collector
+from aegisops.agents.common import Collector, optional
 from aegisops.orchestration.state import IncidentState
 
 CLASSES: list[tuple[str, re.Pattern[str]]] = [
@@ -61,7 +61,7 @@ class SupervisorAgent:
         plan = ALL if state.iterations >= 1 else PLAN.get(classification, ALL)
         col = Collector(self.name, ctx)
         if ctx.memory is not None and state.iterations == 0:
-            for past in await ctx.memory.similar(state.description, k=3):
+            for past in await optional(ctx.memory.similar(state.description, k=3)):
                 col.add(
                     "history",
                     "long_term_memory",

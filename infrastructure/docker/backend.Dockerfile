@@ -19,7 +19,12 @@ FROM python:3.12-slim
 # git: the software-engineering tools read repository history
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --uid 10001 --create-home aegis
+    && useradd --uid 10001 --create-home aegis \
+    && git config --system --add safe.directory /workspace \
+    && git config --system --add safe.directory /workspace/data/sim-repo
+# semgrep: the Security page; its own environment, so its pins never touch ours
+RUN python -m venv /opt/semgrep && /opt/semgrep/bin/pip install --no-cache-dir semgrep==1.189.0 \
+    && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY backend/alembic.ini backend/alembic.ini

@@ -1,18 +1,18 @@
 """FastAPI dependencies: the services held on app.state and the acting user.
 
-Callers authenticate with a signed bearer token (POST /api/v1/auth/login). For local development only, the
-`X-AegisOps-User` and `X-AegisOps-Roles` headers name the caller instead (switch off with
-AEGISOPS_ALLOW_DEV_IDENTITY=false); in production they are always refused.
+There is no sign-in: AegisOps runs on one person's computer and answers only to it (api/middleware.py refuses
+other hosts and other websites). The `X-AegisOps-User` and `X-AegisOps-Roles` headers say who acts, for the audit
+trail and to keep roles apart (an operator cannot approve); they are not a protection against other programs
+on the same computer.
 """
 
 from typing import Annotated, cast
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from aegisops.core.config import Environment, Settings
+from aegisops.core.config import Settings
 from aegisops.domain.enums import Role
 from aegisops.domain.models import Actor
-from aegisops.security import tokens
 from aegisops.services.approvals import ApprovalService
 from aegisops.services.audit import AuditService
 from aegisops.services.dashboard import DashboardService
@@ -41,26 +41,9 @@ def dashboard(request: Request) -> DashboardService:
 
 def actor(
     request: Request,
-    cfg: Annotated[Settings, Depends(settings)],
     user: Annotated[str | None, Header(alias="X-AegisOps-User", max_length=64, pattern=r"^[\w.@-]+$")] = None,
     roles: Annotated[str | None, Header(alias="X-AegisOps-Roles", max_length=128)] = None,
 ) -> Actor:
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        if cfg.auth_secret is None:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign-in is not configured")
-        try:
-            who = tokens.verify(auth[7:].strip(), cfg.auth_secret.get_secret_value())
-        except tokens.TokenError as exc:
-            raise HTTPException(
-                status.HTTP_401_UNAUTHORIZED, str(exc), headers={"WWW-Authenticate": "Bearer"}
-            ) from None
-        request.state.actor = who.id
-        return who
-    if cfg.environment is Environment.PRODUCTION or not cfg.allow_dev_identity:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED, "Authentication is required", headers={"WWW-Authenticate": "Bearer"}
-        )
     try:
         parsed = [Role(r.strip()) for r in roles.split(",")] if roles else list(Role)
     except ValueError:

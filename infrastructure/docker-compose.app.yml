@@ -1,7 +1,7 @@
 # AegisOps itself in containers (profile "app"): API, investigation worker and dashboard.
 #   docker compose --profile app up -d --build      → dashboard http://127.0.0.1:3110, API http://127.0.0.1:8110
 # Ports differ from the local development servers (8100, 3100) so both can run side by side.
-# Values such as AEGISOPS_AUTH_SECRET come from the root .env (Compose reads it for ${...}).
+# Values such as ANTHROPIC_API_KEY come from the root .env (Compose reads it for ${...}).
 x-backend: &backend
   profiles: [app]
   build: { context: .., dockerfile: infrastructure/docker/backend.Dockerfile }
@@ -9,12 +9,25 @@ x-backend: &backend
   restart: unless-stopped
   networks: [default, sim]
   extra_hosts: ["host.docker.internal:host-gateway"]  # Ollama runs on the host
+  volumes:
+    - "../data/ai-bridge:/run/ai-bridge:ro"
+    # what the Software, Security and Performance pages read; folder by folder, so .env never enters a container
+    - "../backend:/workspace/backend:ro"
+    - "../mcp:/workspace/mcp:ro"
+    - "../.git:/workspace/.git:ro"
+    - "../data/sim-repo:/workspace/data/sim-repo:ro"
+    - "../tests/performance/results:/workspace/load-test:ro"
   environment: &backend-env
     AEGISOPS_ENVIRONMENT: ${AEGISOPS_CONTAINER_ENVIRONMENT:-development}
     AEGISOPS_DATABASE_URL: postgresql+asyncpg://aegisops:aegisops@postgres:5432/aegisops
     AEGISOPS_REDIS_URL: redis://redis:6379/0
-    AEGISOPS_AUTH_SECRET: ${AEGISOPS_AUTH_SECRET:-}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    AEGISOPS_BRIDGE_URL: http://host.docker.internal:8120  # make bridge: AI subscriptions signed in on the host
+    AEGISOPS_BRIDGE_TOKEN_FILE: /run/ai-bridge/token
+    AEGISOPS_MCP_ROOTS: '["/workspace"]'
+    AEGISOPS_LOAD_TEST_FILE: /workspace/load-test/latest.json
     AEGISOPS_OLLAMA_URL: http://host.docker.internal:11434
     AEGISOPS_RUN_WORKER_IN_API: "false"
     AEGISOPS_OTEL_ENDPOINT: http://otel-collector:4317
@@ -42,6 +55,7 @@ services:
   worker:
     <<: *backend
     command: ["aegisops-worker"]
+    environment: { <<: *backend-env, AEGISOPS_WORKER_METRICS_PORT: "9100" }  # inside the container network only
     healthcheck: { disable: true }
     depends_on:
       migrate: { condition: service_completed_successfully }

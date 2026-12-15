@@ -158,12 +158,19 @@ def build_router(settings: Any, extra: dict[str, LLMProvider] | None = None) -> 
     from aegisops.llm.providers.gemini import GeminiProvider  # noqa: PLC0415
     from aegisops.llm.providers.ollama import OllamaProvider  # noqa: PLC0415
     from aegisops.llm.providers.openai import OpenAIProvider  # noqa: PLC0415
+    from aegisops.llm.providers.rules import RulesProvider  # noqa: PLC0415
+    from aegisops.llm.providers.subscription import Bridge, SubscriptionProvider  # noqa: PLC0415
+
+    bridge = Bridge(settings.bridge_url, settings.bridge_token_file)
 
     providers: dict[str, LLMProvider] = {
         "ollama": OllamaProvider(settings.ollama_url),
         "anthropic": AnthropicProvider(),
         "openai": OpenAIProvider(),
         "gemini": GeminiProvider(),
+        "claude_subscription": SubscriptionProvider("claude_subscription", "claude", bridge),
+        "codex_subscription": SubscriptionProvider("codex_subscription", "codex", bridge),
+        "rules": RulesProvider(),
         # deterministic stand-in (load tests, demos without a model): agrees with the signal ranking
         "fake": _fake(),
         **(extra or {}),

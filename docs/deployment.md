@@ -34,7 +34,7 @@ open http://127.0.0.1:3110    # dashboard   (API: http://127.0.0.1:8110/health)
 make down-app                 # stop the AegisOps containers; infrastructure keeps running
 ```
 
-The containers read `AEGISOPS_AUTH_SECRET` and `ANTHROPIC_API_KEY` (optional) from the root `.env`, reach
+The containers read `ANTHROPIC_API_KEY` (optional) from the root `.env`, reach
 Ollama on the host through `host.docker.internal`, and the observability and simulation services by their
 Compose names. The dashboard's API address is fixed when its image is built
 (`--build-arg AEGISOPS_API_URL=...`), because Next.js rewrites are compiled into the build.
@@ -47,9 +47,8 @@ The full list with defaults is `backend/src/aegisops/core/config.py` and `mcp/sr
 
 | Variable | Production value |
 |---|---|
-| `AEGISOPS_ENVIRONMENT` | `production` (the API refuses to start without a 32+ character secret) |
-| `AEGISOPS_AUTH_SECRET` | random, at least 32 characters (`openssl rand -hex 32`), from a secret store |
-| `AEGISOPS_ALLOW_DEV_IDENTITY` | `false` (production refuses the development identity headers anyway) |
+| `AEGISOPS_ENVIRONMENT` | `production` |
+| `AEGISOPS_ALLOWED_HOSTS` | JSON list of host names the API answers to. **There is no sign-in: never publish AegisOps on a network without one in front of it** (a proxy that asks for a login) |
 | `AEGISOPS_DATABASE_URL` | `postgresql+asyncpg://user:password@host:5432/aegisops` |
 | `AEGISOPS_REDIS_URL` | `redis://host:6379/0` (TLS: `rediss://`) |
 | `AEGISOPS_RUN_WORKER_IN_API` | `false`, with at least one worker |

@@ -259,6 +259,16 @@ class IncidentMemoryRow(Base):
     at: Mapped[datetime] = _now()
 
 
+class SettingRow(Base):
+    """Settings people change in the dashboard (automatic checks, AI model). Never holds keys."""
+
+    __tablename__ = "platform_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(Json, default=dict)
+    updated_by: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = _now()
+
+
 class InvestigationRow(Base):
     """Latest snapshot of an investigation: progress per graph step, report, and the full typed state."""
 

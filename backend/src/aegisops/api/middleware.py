@@ -5,6 +5,7 @@ import re
 import secrets
 import time
 from collections.abc import Awaitable, Callable
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -25,18 +26,44 @@ _CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 _DOCS = ("/docs", "/redoc", "/openapi.json")
 
 
-def install(app: FastAPI) -> None:
+def _host(value: str) -> str:
+    """Host name without scheme and port: `http://127.0.0.1:3110` → `127.0.0.1`."""
+    try:
+        return (urlsplit(value if "//" in value else f"//{value}").hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _foreign(request: Request, allowed: frozenset[str]) -> bool:
+    """Is this request addressed to another name (DNS rebinding) or sent by another website's page?
+
+    The dashboard passes the name the browser used in X-Forwarded-Host; a page cannot set or hide these headers.
+    """
+    named = [request.headers.get(h) for h in ("host", "x-forwarded-host", "origin")]
+    cross_site = request.headers.get("sec-fetch-site") == "cross-site" and request.method != "GET"
+    return cross_site or any(_host(v) not in allowed for v in named if v is not None)
+
+
+def install(app: FastAPI, allowed_hosts: list[str]) -> None:
+    allowed = frozenset(h.lower() for h in allowed_hosts)
+
     @app.middleware("http")
     async def _rate_limit(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         limiter = getattr(request.app.state, "rate_limiter", None)
         if limiter is not None and request.url.path.startswith("/api/"):
-            who = request.headers.get("authorization", "")[-16:] or (
-                request.client.host if request.client else "unknown"
-            )
+            who = request.client.host if request.client else "unknown"
             allowed, _remaining = await limiter.hit(f"api:{who}")
             if not allowed:
                 return JSONResponse({"detail": "Too many requests; slow down", "code": "rate_limited"}, status_code=429,
                                     headers={"Retry-After": str(limiter.window_s)})  # fmt: skip
+        return await call_next(request)
+
+    @app.middleware("http")
+    async def _only_this_computer(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        if _foreign(request, allowed):
+            return JSONResponse(
+                {"detail": "AegisOps answers only to this computer", "code": "forbidden"}, status_code=403
+            )
         return await call_next(request)
 
     @app.middleware("http")

@@ -6,7 +6,9 @@
         "run",
         "--directory",
         ".",
-        "aegisops-mcp"
+        "aegisops-mcp",
+        "serve",
+        "--demo"
       ],
       "env": {
         "AEGISOPS_MCP_ROOTS": "[\".\"]"

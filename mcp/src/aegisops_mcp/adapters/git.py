@@ -21,7 +21,8 @@ def run(repo: Path, args: list[str], timeout: float) -> str:
         done = subprocess.run(  # noqa: S603
             ["git", "-C", str(repo), "--no-pager", *args],  # noqa: S607
             capture_output=True, text=True, timeout=timeout, check=False,
-            env={"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "PATH": _PATH},
+            # across filesystems: in a container each folder of the repository is its own read-only mount
+            env={"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_DISCOVERY_ACROSS_FILESYSTEM": "1", "PATH": _PATH},
         )  # fmt: skip
     except FileNotFoundError:
         raise UnavailableError("git is not installed") from None

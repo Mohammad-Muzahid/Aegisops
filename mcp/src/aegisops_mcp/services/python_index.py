@@ -48,6 +48,10 @@ class ModuleInfo:
     imported_modules: set[str] = field(default_factory=set)
     aliases: dict[str, str] = field(default_factory=dict)  # Service = Annotated[IncidentService, …]
     router_prefixes: dict[str, str] = field(default_factory=dict)  # router = APIRouter(prefix="/incidents")
+    language: str = "python"  # or "javascript" (also TypeScript; see ts_index.py)
+    exports: dict[str, str] = field(default_factory=dict)  # JS: exported name → local name
+    reexports: dict[str, tuple[str, str]] = field(default_factory=dict)  # JS: name → (module, name there)
+    star_exports: list[str] = field(default_factory=list)  # JS: export * from
 
 
 @dataclass

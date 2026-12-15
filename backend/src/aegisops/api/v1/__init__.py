@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from aegisops.api.v1 import (
     approvals,
     audit,
-    auth,
+    automation,
     dashboard,
     evaluations,
     incidents,
@@ -15,5 +15,15 @@ from aegisops.api.v1 import (
 )
 
 router = APIRouter(prefix="/api/v1")
-for module in (auth, incidents, approvals, audit, dashboard, investigations, tools, evaluations, performance):
+for module in (
+    incidents,
+    approvals,
+    audit,
+    dashboard,
+    investigations,
+    tools,
+    evaluations,
+    performance,
+    automation,
+):
     router.include_router(module.router)

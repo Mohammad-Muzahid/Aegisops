@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from aegisops.database.models import (
@@ -24,6 +25,7 @@ from aegisops.database.models import (
     IncidentRow,
     InvestigationRow,
     RemediationPlanRow,
+    SettingRow,
     incident_seq,
 )
 from aegisops.domain.enums import ApprovalStatus, IncidentStatus
@@ -36,6 +38,17 @@ _APPROVAL_FIELDS = set(Approval.model_fields)
 class PgStore:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
+
+    async def get_setting(self, key: str) -> dict[str, Any] | None:
+        async with self._sessions() as s:
+            row = await s.get(SettingRow, key)
+            return dict(row.value) if row else None
+
+    async def save_setting(self, key: str, value: dict[str, Any], by: str) -> None:
+        new = {"value": value, "updated_by": by, "updated_at": datetime.now(UTC)}
+        async with self._sessions.begin() as s:
+            q = insert(SettingRow).values(key=key, **new)
+            await s.execute(q.on_conflict_do_update(index_elements=[SettingRow.key], set_=new))
 
     async def next_incident_id(self) -> str:
         async with self._sessions() as s:

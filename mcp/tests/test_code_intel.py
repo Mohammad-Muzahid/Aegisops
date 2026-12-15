@@ -1,7 +1,6 @@
-from aegisops_mcp.services import graphs, repository
+from aegisops_mcp.services import graphs, repository, testing
 from aegisops_mcp.services.cache import analysis
-from aegisops_mcp.services.ts_index import index_js
-from tests.conftest import SHOP
+from tests.conftest import SHOP, STOREFRONT
 
 
 def test_structure_and_search(settings):
@@ -59,8 +58,48 @@ def test_architecture_lists_endpoints(settings):
     assert arch["import_cycles"] == []
 
 
-def test_typescript_symbols_with_tree_sitter(settings):
-    out = index_js(SHOP.resolve(), settings.max_files, settings.max_file_bytes)
-    names = {(s["name"], s["kind"]) for s in out["symbols"]}
-    assert {("loadOrders", "function"), ("formatPrice", "function"), ("Cart", "class"), ("total", "method")} <= names
-    assert out["imports"]["web/app.ts"] == ["./client"]
+def _names(rows):
+    return {r["name"] for r in rows}
+
+
+def test_js_calls_follow_aliases_reexports_components_and_callbacks(settings):
+    g = analysis(STOREFRONT.resolve(), settings).graphs.calls
+    cart, total = "src.components.Cart.Cart", "src.lib.price.total"
+    assert g.has_edge(cart, total)  # "@/lib" → export { total as grandTotal } from "./price"
+    assert g.has_edge(cart, f"{cart}.save")  # onClick={save}
+    assert g.has_edge("src.app.(shop).cart.page.Page", cart)  # <Cart />, default export of memo(…)
+    assert g.has_edge("src.app.api.orders.route.GET", total)  # import * as lib
+
+
+def test_commonjs_classes_and_express_routes(settings):
+    a = analysis(STOREFRONT.resolve(), settings)
+    g, route = a.graphs.calls, "server.app.GET /orders/:id"
+    assert a.index.symbols[route].route == "GET /orders/:id"
+    assert g.has_edge(route, "server.store.Store.load")  # const store = new Store()
+    assert g.has_edge("server.store.Store.load", "server.store.Store.read")  # this.read()
+    assert g.has_edge(route, "server.app.guard") and g.has_edge("server.app.guard", "server.store.audit")
+    assert not [s for s in a.index.symbols.values() if s.route and "not-a-route" in s.route]  # a client call
+
+
+def test_a_callback_does_not_hide_the_call_it_is_passed_to(settings):
+    a = analysis(STOREFRONT.resolve(), settings)
+    assert a.graphs.calls.has_edge("server.jobs.nightly", "server.jobs.pick")  # const first = pick((row) => …)
+    assert a.graphs.calls.has_edge("server.jobs.nightly", "server.store.Store")  # await import("./store.js")
+    assert "server.jobs.nightly.first" not in a.index.symbols
+
+
+def test_js_impact_reaches_pages_routes_and_tests(settings):
+    a = analysis(STOREFRONT.resolve(), settings)
+    r = graphs.impact(a.index, a.graphs, "vat")
+    assert {e["route"] for e in r["affected_endpoints"]} == {"PAGE /cart", "GET /api/orders"}
+    assert r["affected_tests"] == ["src/lib/price.test.ts"]
+    assert r["recommended_validation"][0] == "Run: npx vitest run src/lib/price.test.ts"
+    changed = testing.impacted_tests(a.index, a.graphs, ["src/lib/price.ts", "server/store.js", "README.md"])
+    assert [t["file"] for t in changed["tests"]] == ["src/lib/price.test.ts"]
+    assert changed["untested_changes"] == ["server/store.js"]
+
+
+def test_unknown_names_stay_unresolved(settings):
+    a = analysis(STOREFRONT.resolve(), settings)
+    assert a.graphs.unresolved > 0  # fetch, Response.json, res.json, express …
+    assert all(not t.startswith("react") for _, t in a.graphs.calls.edges)

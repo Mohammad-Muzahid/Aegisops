@@ -105,17 +105,6 @@ def test_cancel_and_notes(client):
     assert client.post(f"/api/v1/incidents/{inc['id']}/cancel", json={"reason": "again"}).status_code == 409
 
 
-def test_production_refuses_the_development_identity(settings):
-    from fastapi.testclient import TestClient
-
-    from aegisops.core.config import Environment
-    from aegisops.main import create_app
-
-    settings.environment = Environment.PRODUCTION
-    r = TestClient(create_app(settings)).get("/api/v1/incidents")
-    assert r.status_code == 401
-
-
 def test_response_headers(client):
     r = client.get("/health", headers={"X-Request-ID": "abc-123"})
     assert r.headers["X-Request-ID"] == "abc-123"

@@ -7,7 +7,7 @@ Problems met while building and running AegisOps, with the fix for each. Start w
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| API exits with "AEGISOPS_AUTH_SECRET (32+ characters) is required in production" | `AEGISOPS_ENVIRONMENT=production` without a 32+ character secret | set `AEGISOPS_AUTH_SECRET` (`openssl rand -hex 32`) |
+| "AegisOps answers only to this computer" (403) | the address in the browser is not in `AEGISOPS_ALLOWED_HOSTS` | open http://127.0.0.1:3110, or add the name |
 | Settings error about a list value (e.g. `AEGISOPS_MCP_ROOTS`) after `set -a; . ./.env` | the shell strips the double quotes of a JSON list | write JSON values in single quotes in `.env`: `AEGISOPS_MCP_ROOTS='["/path"]'` |
 | `connection refused` on 5442 or 6391 | PostgreSQL or Redis not running | `make start`; `docker compose ps postgres redis` should say healthy |
 | `relation ... does not exist` | migrations not applied | `make migrate` (applies to the main and test databases) |
@@ -22,7 +22,7 @@ Problems met while building and running AegisOps, with the fix for each. Start w
 | Slow investigations (minutes) | local 14B model: about 15 s per model call on an Apple-silicon laptop | expected; use a smaller local model for development or a Claude model for speed |
 | Root-cause steps use Ollama instead of Claude | no `ANTHROPIC_API_KEY`; the router falls back to the default model | set the key, or set `AEGISOPS_LLM_REASONING` to a local model on purpose |
 | Investigation finds "no anomaly" right after a fault is injected | metrics and logs need time to show the fault | wait about a minute after `make inject` (the end-to-end test waits 75 s) |
-| Approval button refused (403) | the user lacks the approver role, or tries to approve their own request | sign in as an approver; operators cannot approve |
+| Approval button refused (403) | the user lacks the approver role, or tries to approve their own request | the person who asked for a fix cannot approve it; operators cannot approve |
 | Approval expired | approvals are valid for `AEGISOPS_APPROVAL_TTL_MINUTES` (default 60) | start the investigation again |
 | A tool returns `ToolFailed` | the monitoring system or the simulation is down | `docker compose ps`; the agents treat a failed tool as missing evidence, not as a finding |
 
@@ -31,7 +31,6 @@ Problems met while building and running AegisOps, with the fix for each. Start w
 | Symptom | Cause | Fix |
 |---|---|---|
 | Pages show "Failed to fetch" | the API is not reachable from the dashboard server | check `AEGISOPS_API_URL` (dev) or rebuild the image with the right `--build-arg AEGISOPS_API_URL` |
-| Always redirected to `/login` | the token expired (`AEGISOPS_TOKEN_TTL_MINUTES`) or the secret changed | sign in again |
 | Performance page empty | no load test run yet | `make load-test` with the API running |
 | Evaluation page empty | no evaluation run stored | `make evaluate` with the database configured |
 

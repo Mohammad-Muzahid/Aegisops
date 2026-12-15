@@ -38,7 +38,7 @@ backend/
 mcp/
   src/aegisops_mcp/     core/ (config, sandbox, permissions) services/ adapters/ tools/ rules/ server.py
   tests/
-frontend/               Next.js 15 dashboard: src/app (11 pages + sign-in), src/components, src/features
+frontend/               Next.js 15 dashboard: src/app (11 pages), src/components, src/features
 evaluations/            scenarios/ (11) datasets/ regression/baseline.json promptfoo/ results/ (ignored)
 simulated-environment/  services/ (API gateway, payment, user, notification, controller) fault-injection/
 infrastructure/         docker/ (images) otel/ prometheus/ loki/ tempo/ grafana/ + Compose files
@@ -87,7 +87,6 @@ Claude Code connects through `.mcp.json` (`make mcp` runs it over stdio). Detail
 
 | Area | Routes |
 |---|---|
-| Sign-in | `GET auth/mode` · `POST auth/login` · `GET auth/me` · `GET/PUT auth/users` (admin) |
 | Incidents | `POST/GET incidents` · `GET incidents/{id}` · `GET incidents/{id}/events` · `POST incidents/{id}/status` · `POST incidents/{id}/cancel` · `POST incidents/{id}/notes` |
 | Investigations | `POST incidents/{id}/investigate` (202, queued) · `GET incidents/{id}/investigation` · `GET investigations/graph` |
 | Approvals | `GET approvals` · `POST incidents/{id}/approvals` · `POST approvals/{id}/approve` · `POST approvals/{id}/reject` |
@@ -152,12 +151,11 @@ on unseen incidents (see Known limitations).
 
 ## 9. Security architecture
 
-[security.md](security.md). Sign-in with signed JWT tokens and Argon2id password hashes; four roles
+[security.md](security.md). There is no sign-in: the API answers only to this computer. Four roles
 (viewer, operator, approver, admin) checked on every route; operators cannot approve; approvals expire.
-Rate limits per caller and per sign-in address; Content-Security-Policy and other security headers; secrets
+Rate limits per caller; Content-Security-Policy and other security headers; secrets
 masked in logs; the audit log is append-only in the database. The MCP server confines file access to
 configured roots, refuses secret files, masks secrets it finds, and never runs tests unless allowed.
-Production refuses to start without a strong secret and refuses development identity headers.
 CI scans every push: Semgrep (262 rules, 0 findings), pip-audit (0 known vulnerabilities), npm audit
 (0 high after pinning a patched postcss), gitleaks over the whole Git history (0 leaks).
 
@@ -166,7 +164,7 @@ CI scans every push: Semgrep (262 rules, 0 findings), pip-audit (0 known vulnera
 Next.js 15 (App Router), React 19, Material UI 7, React Flow (investigation graph), Recharts, SWR polling.
 Pages: overview, incidents, incident detail (timeline, evidence, findings with their kind, root cause,
 approval), approvals, agent observability, system observability, software intelligence, security,
-evaluation, performance, audit, plus sign-in. The browser only talks to the dashboard's own `/api` path, which
+evaluation, performance, audit. The browser only talks to the dashboard's own `/api` path, which
 Next.js forwards to the API (no API address or CORS in the browser). Light and dark mode.
 
 ## 11. Local installation
@@ -175,10 +173,9 @@ Requirements: macOS or Linux, Python 3.12, [uv](https://docs.astral.sh/uv/), Nod
 optionally [Ollama](https://ollama.com) with `qwen3:14b` and `nomic-embed-text`.
 
 ```bash
-cp .env.example .env          # fill in the secrets it names (AEGISOPS_AUTH_SECRET: openssl rand -hex 32)
+cp .env.example .env          # fill in the secrets it names
 make setup                    # Python packages and the dashboard
 make start                    # Docker services + migrations, then runs the API (leave it running)
-make seed                     # in a second terminal: user accounts; passwords in data/initial-passwords.txt
 ```
 
 ## 12. Startup
